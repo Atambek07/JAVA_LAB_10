@@ -16,6 +16,7 @@ public record CreateLibrarianRequest(
 
         @NotNull(message = "Пароль обязателен")
         @Pattern(regexp = RegisterRequest.PASSWORD_REGEX, message = RegisterRequest.PASSWORD_MESSAGE)
+        @MaxUtf8Bytes(value = RegisterRequest.PASSWORD_MAX_BYTES, message = RegisterRequest.PASSWORD_BYTES_MESSAGE)
         String password
 ) {
 }

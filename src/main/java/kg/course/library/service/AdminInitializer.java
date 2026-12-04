@@ -41,7 +41,14 @@ public class AdminInitializer implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (userRepository.existsByUsername(username)) {
+        var existing = userRepository.findByUsername(username);
+        if (existing.isPresent()) {
+            if (existing.get().getRole() != Role.ADMIN) {
+                // иначе приложение молча осталось бы без администратора
+                throw new IllegalStateException("ADMIN_USERNAME='" + username
+                        + "' уже занято учётной записью с ролью " + existing.get().getRole()
+                        + ": укажите другое имя администратора");
+            }
             return;
         }
         userRepository.save(new User(username, passwordEncoder.encode(password), Role.ADMIN, null));

@@ -10,6 +10,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import kg.course.library.ReaderCategory;
+import kg.course.library.entity.Reader;
+import kg.course.library.repository.ReaderRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -33,6 +37,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.startsWith;
@@ -75,6 +80,8 @@ class AuthIntegrationTest {
     private JwtDecoder jwtDecoder;
     @Autowired
     private JdbcTemplate jdbc;
+    @Autowired
+    private ReaderRepository readerRepository;
 
     // ------------------------------------------------------------------
     // Задание 1: администратор при старте, пароли только хешем
@@ -116,6 +123,40 @@ class AuthIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.errors[*].field", hasItem("password")));
+    }
+
+    @Test
+    void register_cyrillicPasswordOver72Bytes_returns400OnPasswordField() throws Exception {
+        String password = "пароль".repeat(6) + "1"; // 37 символов, 73 байта UTF-8
+        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(registerJson(uniqueName(), password)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[*].field", hasItem("password")));
+
+        String fits = "пароль".repeat(5) + "123456"; // 36 символов, 66 байт — допустимо
+        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(registerJson(uniqueName(), fits)))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void login_passwordOver72Bytes_returns401NotBadRequest() throws Exception {
+        String username = uniqueName();
+        register(username);
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson(username, "a1".repeat(40))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("Неверное имя пользователя или пароль"));
+    }
+
+    @Test
+    void newReaderWithTakenCardNumber_isRejected_notMergedOverExisting() {
+        // Reader реализует Persistable: save нового объекта — INSERT, а не merge поверх чужого читателя
+        assertThatThrownBy(() -> readerRepository.saveAndFlush(
+                new Reader("R-00001", "Захватчик", ReaderCategory.GUEST)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(jdbc.queryForObject("SELECT full_name FROM readers WHERE card_number = 'R-00001'", String.class))
+                .isEqualTo("Нуртилек Калыгулов");
     }
 
     @Test

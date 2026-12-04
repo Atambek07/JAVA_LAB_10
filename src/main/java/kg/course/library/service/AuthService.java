@@ -66,7 +66,8 @@ public class AuthService {
     @Transactional
     public User registerReader(String username, String password, String fullName, ReaderCategory category) {
         requireFreeUsername(username);
-        Reader reader = readerRepository.save(new Reader(nextFreeCardNumber(), fullName, category));
+        // saveAndFlush: INSERT сразу, чтобы дубликат номера (гонка с POST /api/readers) упал здесь же → 409
+        Reader reader = readerRepository.saveAndFlush(new Reader(nextFreeCardNumber(), fullName, category));
         return userRepository.save(new User(username, passwordEncoder.encode(password), Role.READER, reader));
     }
 
@@ -84,6 +85,11 @@ public class AuthService {
      */
     @Transactional
     public TokenPair login(String username, String password) {
+        // BCrypt бросает IllegalArgumentException (→ 400) на паролях длиннее 72 байт;
+        // такой пароль заведомо не совпадёт ни с одним хешем — отвечаем как на неверный пароль (401)
+        if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new BadCredentialsException("Неверное имя пользователя или пароль");
+        }
         authenticationManager.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(username, password));
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new BadCredentialsException("Неверное имя пользователя или пароль"));

@@ -17,6 +17,7 @@ public record RegisterRequest(
 
         @NotNull(message = "Пароль обязателен")
         @Pattern(regexp = PASSWORD_REGEX, message = PASSWORD_MESSAGE)
+        @MaxUtf8Bytes(value = PASSWORD_MAX_BYTES, message = PASSWORD_BYTES_MESSAGE)
         String password,
 
         @NotBlank(message = "ФИО обязательно")
@@ -31,8 +32,13 @@ public record RegisterRequest(
     public static final String USERNAME_MESSAGE =
             "Имя пользователя: 3–50 символов, латинские буквы, цифры, точка, дефис, подчёркивание";
 
-    /** Не менее 8 символов (не более 72 — предел BCrypt), есть хотя бы одна буква и одна цифра. */
-    public static final String PASSWORD_REGEX = "^(?=.*\\p{L})(?=.*\\d).{8,72}$";
+    /** Не менее 8 символов, есть хотя бы одна буква и одна цифра. */
+    public static final String PASSWORD_REGEX = "^(?=.*\\p{L})(?=.*\\d).{8,}$";
     public static final String PASSWORD_MESSAGE =
-            "Пароль: от 8 до 72 символов, должен содержать буквы и цифры";
+            "Пароль: не менее 8 символов, должен содержать буквы и цифры";
+
+    /** Предел BCrypt — 72 байта UTF-8 (≈ 72 латинских или 36 кириллических символов). */
+    public static final int PASSWORD_MAX_BYTES = 72;
+    public static final String PASSWORD_BYTES_MESSAGE =
+            "Пароль слишком длинный: не более 72 байт (72 латинских или 36 кириллических символов)";
 }

@@ -1,6 +1,7 @@
 package kg.course.library.config;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -140,13 +141,22 @@ public class SecurityConfig {
     @Bean
     public AuthenticationEntryPoint problemAuthenticationEntryPoint(
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver) {
-        return (request, response, ex) -> resolver.resolveException(request, response, null, ex);
+        return (request, response, ex) -> {
+            // запасной путь: если обработчик не записал ответ, клиент всё равно получит 401, а не пустой 200
+            if (resolver.resolveException(request, response, null, ex) == null && !response.isCommitted()) {
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+            }
+        };
     }
 
     /** Задание 6: 403 — тем же способом, что и 401. */
     @Bean
     public AccessDeniedHandler problemAccessDeniedHandler(
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver) {
-        return (request, response, ex) -> resolver.resolveException(request, response, null, ex);
+        return (request, response, ex) -> {
+            if (resolver.resolveException(request, response, null, ex) == null && !response.isCommitted()) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            }
+        };
     }
 }

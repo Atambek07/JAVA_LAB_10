@@ -5,8 +5,12 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import kg.course.library.ReaderCategory;
+import org.springframework.data.domain.Persistable;
 
 /**
  * JPA-сущность «Читатель».
@@ -18,7 +22,7 @@ import kg.course.library.ReaderCategory;
  */
 @Entity
 @Table(name = "readers")
-public class Reader {
+public class Reader implements Persistable<String> {
 
     @Id
     @Column(name = "card_number", length = 7, nullable = false)
@@ -30,6 +34,15 @@ public class Reader {
     @Enumerated(EnumType.STRING)
     @Column(name = "category", nullable = false)
     private ReaderCategory category;
+
+    /**
+     * ЛР 6: новый объект ещё не сохранён. Номер билета задаётся вручную, поэтому без
+     * {@link Persistable} Spring Data вызывал бы {@code merge}: при гонке с другой вставкой
+     * того же номера {@code merge} молча перезаписал бы чужого читателя. Теперь {@code save}
+     * нового объекта — всегда {@code persist} (INSERT), дубликат даёт ошибку ключа → 409.
+     */
+    @Transient
+    private boolean isNew = true;
 
     /** Конструктор без параметров для JPA (protected). */
     protected Reader() {
@@ -53,6 +66,23 @@ public class Reader {
 
     public String getCardNumber() {
         return cardNumber;
+    }
+
+    @Override
+    public String getId() {
+        return cardNumber;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNew;
+    }
+
+    /** Загруженный из БД или только что сохранённый объект — уже не новый. */
+    @PostLoad
+    @PostPersist
+    void markNotNew() {
+        this.isNew = false;
     }
 
     public String getFullName() {

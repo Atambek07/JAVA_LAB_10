@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: kg.course.library.repository.RepositoryTest
--------------------------------------------------------------------------------
-Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.98 s -- in kg.course.library.repository.RepositoryTest

@@ -1,6 +1,7 @@
 package kg.course.library.web;
 
 import kg.course.library.BookUnavailableException;
+import kg.course.library.InvalidRefreshTokenException;
 import kg.course.library.LibraryException;
 import kg.course.library.LimitExceededException;
 import kg.course.library.NotFoundException;
@@ -52,6 +53,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         String detail;
         if (ex instanceof BadCredentialsException || ex instanceof AccountStatusException) {
             detail = "Неверное имя пользователя или пароль";
+        } else if (ex instanceof InvalidRefreshTokenException) {
+            detail = ex.getMessage();
         } else {
             detail = "Требуется аутентификация: токен отсутствует, недействителен или истёк";
         }

@@ -1,11 +1,15 @@
 package kg.course.library.service;
 
+import kg.course.library.InvalidRefreshTokenException;
 import kg.course.library.ReaderCategory;
 import kg.course.library.entity.Reader;
+import kg.course.library.entity.RefreshToken;
 import kg.course.library.entity.Role;
 import kg.course.library.entity.User;
 import kg.course.library.repository.ReaderRepository;
+import kg.course.library.repository.RefreshTokenRepository;
 import kg.course.library.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -14,28 +18,45 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.HexFormat;
+
 /**
- * Регистрация и вход (ЛР 6, задания 2–3).
+ * Регистрация, вход и токены обновления (ЛР 6, задания 2–3 и доп. задание).
  */
 @Service
 public class AuthService {
 
+    private static final SecureRandom RANDOM = new SecureRandom();
+
     private final UserRepository userRepository;
     private final ReaderRepository readerRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final Duration refreshTtl;
 
     public AuthService(UserRepository userRepository,
                        ReaderRepository readerRepository,
+                       RefreshTokenRepository refreshTokenRepository,
                        PasswordEncoder passwordEncoder,
                        AuthenticationManager authenticationManager,
-                       JwtService jwtService) {
+                       JwtService jwtService,
+                       @Value("${app.jwt.refresh-ttl}") Duration refreshTtl) {
         this.userRepository = userRepository;
         this.readerRepository = readerRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
+        this.refreshTtl = refreshTtl;
     }
 
     /**
@@ -61,12 +82,41 @@ public class AuthService {
      * Задание 3: проверка через AuthenticationManager. Неверное имя и неверный пароль
      * дают одно и то же BadCredentialsException → одинаковый ответ 401.
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public TokenPair login(String username, String password) {
         authenticationManager.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(username, password));
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new BadCredentialsException("Неверное имя пользователя или пароль"));
-        return new TokenPair(jwtService.issueAccessToken(user), "Bearer", jwtService.accessTtlSeconds());
+        return issueTokens(user);
+    }
+
+    /** Доп. задание: новая пара токенов; использованный refresh-токен удаляется (одноразовый). */
+    @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
+    public TokenPair refresh(String rawRefreshToken) {
+        RefreshToken stored = refreshTokenRepository.findByTokenHash(sha256(rawRefreshToken))
+                .orElseThrow(InvalidRefreshTokenException::new);
+        refreshTokenRepository.delete(stored);
+        if (stored.isExpired(Instant.now()) || !stored.getUser().isEnabled()) {
+            throw new InvalidRefreshTokenException();
+        }
+        return issueTokens(stored.getUser());
+    }
+
+    /** Доп. задание: отзыв всех refresh-токенов пользователя. Возвращает число отозванных. */
+    @Transactional
+    public int logout(String username) {
+        return userRepository.findByUsername(username)
+                .map(user -> refreshTokenRepository.deleteAllByUserId(user.getId()))
+                .orElse(0);
+    }
+
+    private TokenPair issueTokens(User user) {
+        byte[] bytes = new byte[32];
+        RANDOM.nextBytes(bytes);
+        String rawRefresh = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        refreshTokenRepository.save(new RefreshToken(user, sha256(rawRefresh), Instant.now().plus(refreshTtl)));
+        return new TokenPair(jwtService.issueAccessToken(user), "Bearer", jwtService.accessTtlSeconds(),
+                rawRefresh, refreshTtl.toSeconds());
     }
 
     private void requireFreeUsername(String username) {
@@ -86,6 +136,15 @@ public class AuthService {
             if (!readerRepository.existsById(cardNumber)) {
                 return cardNumber;
             }
+        }
+    }
+
+    static String sha256(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 недоступен в JVM", e);
         }
     }
 }

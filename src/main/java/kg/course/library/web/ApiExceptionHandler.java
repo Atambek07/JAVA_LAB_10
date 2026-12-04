@@ -14,6 +14,10 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AccountStatusException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -36,6 +40,35 @@ import java.util.List;
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    /**
+     * ЛР 6, задание 6: 401 Unauthorized. Сюда попадают и ошибки входа (из контроллера),
+     * и ошибки фильтров (нет токена, истёк, чужая подпись) через AuthenticationEntryPoint.
+     * Причина отказа при входе не раскрывается: неверное имя, неверный пароль и
+     * отключённая учётка дают одинаковый текст.
+     */
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<Object> handleAuthentication(AuthenticationException ex, WebRequest request) {
+        String detail;
+        if (ex instanceof BadCredentialsException || ex instanceof AccountStatusException) {
+            detail = "Неверное имя пользователя или пароль";
+        } else {
+            detail = "Требуется аутентификация: токен отсутствует, недействителен или истёк";
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+        return handleExceptionInternal(ex, problemDetail(HttpStatus.UNAUTHORIZED, detail, request),
+                headers, HttpStatus.UNAUTHORIZED, request);
+    }
+
+    /**
+     * ЛР 6, задание 6: 403 Forbidden — пользователь известен, но прав не хватает
+     * (URL-правило через AccessDeniedHandler или {@code @PreAuthorize} в сервисе/контроллере).
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Object> handleAccessDenied(AccessDeniedException ex, WebRequest request) {
+        return toResponse(ex, HttpStatus.FORBIDDEN, "Недостаточно прав для выполнения операции", request);
+    }
 
     /** Книга/читатель/выдача не найдены — 404 Not Found. */
     @ExceptionHandler(NotFoundException.class)

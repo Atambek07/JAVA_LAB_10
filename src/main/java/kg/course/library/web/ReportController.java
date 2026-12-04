@@ -1,5 +1,7 @@
 package kg.course.library.web;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import kg.course.library.config.OpenApiConfig;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import kg.course.library.BookStat;
@@ -18,6 +20,7 @@ import java.util.SortedSet;
  * REST-контроллер отчётов. Расчёты выполняются SQL-запросами через
  * {@link ReportRepository} (Spring JDBC / {@code JdbcClient}).
  */
+@SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
 @RestController
 @RequestMapping("/api/reports")
 @Tag(name = "Отчёты", description = "Статистика и отчёты по каталогу")

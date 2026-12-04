@@ -1,5 +1,7 @@
 package kg.course.library.web;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import kg.course.library.config.OpenApiConfig;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -107,6 +109,7 @@ public class BookController {
      * Добавление книги. Повторное создание книги с тем же ISBN — 409 Conflict.
      */
     @PostMapping
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     @Operation(summary = "Добавить книгу")
     public ResponseEntity<BookResponse> create(@Valid @RequestBody CreateBookRequest request) {
         Isbn isbn = new Isbn(request.isbn());
@@ -126,6 +129,7 @@ public class BookController {
      * клиентом ранее; при конфликте версий — 409 Conflict.
      */
     @PutMapping("/{isbn}")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     @Operation(summary = "Изменить книгу",
             description = "Обновляет название, год и количество экземпляров; поле version — для оптимистической блокировки")
     public BookResponse update(@PathVariable String isbn, @Valid @RequestBody UpdateBookRequest request) {
@@ -136,6 +140,7 @@ public class BookController {
 
     /** Удаление книги; если у книги есть активные выдачи — 409 Conflict. */
     @DeleteMapping("/{isbn}")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     @Operation(summary = "Удалить книгу")
     public ResponseEntity<Void> delete(@PathVariable String isbn) {
         library.removeBook(new Isbn(isbn));

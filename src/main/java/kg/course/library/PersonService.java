@@ -3,6 +3,7 @@ package kg.course.library;
 import kg.course.library.entity.Person;
 import kg.course.library.repository.PersonRepository;
 import org.springframework.data.domain.Page;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +45,7 @@ public class PersonService {
      * Регистрация персоны. ИНН уникален: повторная регистрация того же
      * ИНН — {@link IllegalStateException} (409).
      */
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public Person register(Person person) {
         if (personRepository.existsByInn(person.getInn())) {
@@ -53,6 +55,7 @@ public class PersonService {
     }
 
     /** Изменение имени и возраста персоны. */
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public Person update(long id, String name, Integer age) {
         Person person = getUser(id);
@@ -62,6 +65,7 @@ public class PersonService {
     }
 
     /** Удаление персоны; если отсутствует — {@link NotFoundException} (404). */
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public void remove(long id) {
         Person person = getUser(id);

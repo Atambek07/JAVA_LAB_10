@@ -35,6 +35,13 @@ public interface LoanRepository extends JpaRepository<Loan, Long>, JpaSpecificat
     @Query("select l from Loan l where l.id = :id")
     Optional<Loan> findLoanById(@Param("id") Long id);
 
+    /** ЛР 6: все выдачи читателя (GET /api/me/loans), новые сверху. */
+    @EntityGraph(attributePaths = {"book", "reader"})
+    List<Loan> findByReaderCardNumberOrderByIssuedOnDescIdDesc(String cardNumber);
+
+    /** ЛР 6: принадлежит ли выдача читателю (проверка @loanSecurity.isOwner). */
+    boolean existsByIdAndReaderCardNumber(Long id, String cardNumber);
+
     /** Активные выдачи читателя. */
     @EntityGraph(attributePaths = {"book", "reader"})
     List<Loan> findByReaderCardNumberAndReturnedOnIsNull(String cardNumber);

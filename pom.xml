@@ -69,6 +69,18 @@
             <version>3.1.1</version>
         </dependency>
 
+        <!-- ЛР 6: Spring Security (фильтры, аутентификация, @PreAuthorize) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <!-- ЛР 6: сервер ресурсов OAuth2 — проверка JWT (Bearer), NimbusJwtEncoder/Decoder -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
+
         <!-- Интеграционные тесты: JUnit 5, MockMvc, AssertJ -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -103,6 +115,12 @@
             <artifactId>testcontainers-junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- ЛР 6: spring-security-test — jwt(), @WithMockUser в тестах -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -110,6 +128,19 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+
+            <!-- ЛР 6: тестовые (не настоящие) значения обязательных переменных окружения -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <environmentVariables>
+                        <JWT_SECRET>test-only-jwt-secret-0123456789-abcdefghij</JWT_SECRET>
+                        <ADMIN_USERNAME>admin</ADMIN_USERNAME>
+                        <ADMIN_PASSWORD>TestAdmin123</ADMIN_PASSWORD>
+                    </environmentVariables>
+                </configuration>
             </plugin>
 
             <!-- Задание 8: покрытие кода тестами (JaCoCo) -->

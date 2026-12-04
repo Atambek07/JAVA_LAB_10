@@ -1,5 +1,8 @@
 package kg.course.library.web;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import kg.course.library.config.OpenApiConfig;
+import org.springframework.security.access.prepost.PreAuthorize;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -35,6 +38,7 @@ import java.util.Set;
  * параметра {@code overdue=true} сохранён: он эквивалентен {@code status=OVERDUE}.
  * </p>
  */
+@SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
 @RestController
 @RequestMapping("/api/loans")
 @Tag(name = "Выдачи", description = "Выдача книг читателям и возврат")
@@ -91,6 +95,7 @@ public class LoanController {
 
     /** Выдача по идентификатору. */
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('LIBRARIAN', 'ADMIN') or @loanSecurity.isOwner(#id, authentication)")
     @Operation(summary = "Выдача по номеру")
     public LoanResponse findById(@PathVariable long id) {
         LocalDate today = LocalDate.now(clock);

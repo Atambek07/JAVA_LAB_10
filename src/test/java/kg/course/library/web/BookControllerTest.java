@@ -4,11 +4,15 @@ import kg.course.library.BookUnavailableException;
 import kg.course.library.Isbn;
 import kg.course.library.LibraryService;
 import kg.course.library.NotFoundException;
+import kg.course.library.config.SecurityConfig;
 import kg.course.library.entity.Book;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -45,6 +49,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * </p>
  */
 @WebMvcTest(BookController.class)
+@Import(SecurityConfig.class) // ЛР 6: в срезе действуют боевые правила доступа
+@WithMockUser(roles = "LIBRARIAN") // ЛР 6: изменять книги может библиотекарь
 class BookControllerTest {
 
     private static final String ISBN = "978-0-13-468599-1";
@@ -54,6 +60,10 @@ class BookControllerTest {
 
     @MockitoBean
     private LibraryService library;
+
+    /** Нужен AuthenticationManager из SecurityConfig; в этих тестах не вызывается. */
+    @MockitoBean
+    private UserDetailsService userDetailsService;
 
     @BeforeEach
     void setUp() {

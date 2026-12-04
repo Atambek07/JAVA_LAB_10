@@ -12,6 +12,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +43,9 @@ import java.util.Set;
  */
 @Service
 public class LibraryService {
+
+    /** ЛР 6, задание 5: изменять данные могут только библиотекарь и администратор. */
+    private static final String STAFF = "hasAnyRole('LIBRARIAN', 'ADMIN')";
 
     private final BookRepository bookRepository;
     private final AuthorRepository authorRepository;
@@ -106,6 +110,7 @@ public class LibraryService {
      * экземпляров ниже числа активных выдач (409 Conflict).
      * </p>
      */
+    @PreAuthorize(STAFF)
     @Transactional
     public Book updateBook(Isbn isbn, String title, int year, int copies, Integer version) {
         Book book = getBook(isbn);
@@ -152,6 +157,7 @@ public class LibraryService {
      * Добавление книги в одной транзакции. Автор, уже существующий в базе,
      * не создаётся повторно: сначала выполняется поиск по имени.
      */
+    @PreAuthorize(STAFF)
     @Transactional
     public Book addBook(Book book) {
         Set<Author> resolvedAuthors = new LinkedHashSet<>();
@@ -168,6 +174,7 @@ public class LibraryService {
      * Удаление книги. При активных выдачах — {@link IllegalStateException} (409);
      * иначе удаляются прошлые (возвращённые) выдачи и сама книга.
      */
+    @PreAuthorize(STAFF)
     @Transactional
     public void removeBook(Isbn isbn) {
         Book book = getBook(isbn);
@@ -201,6 +208,7 @@ public class LibraryService {
                 new NotFoundException("Читатель с номером билета " + cardNumber + " не зарегистрирован"));
     }
 
+    @PreAuthorize(STAFF)
     @Transactional
     public Reader registerReader(Reader reader) {
         return readerRepository.save(reader);
@@ -231,7 +239,14 @@ public class LibraryService {
         return loanRepository.findByReaderCardNumberAndReturnedOnIsNull(cardNumber);
     }
 
+    /** ЛР 6: все выдачи читателя, новые сверху (GET /api/me/loans). */
+    @Transactional(readOnly = true)
+    public List<Loan> loansOfReader(String cardNumber) {
+        return loanRepository.findByReaderCardNumberOrderByIssuedOnDescIdDesc(cardNumber);
+    }
+
     /** Выдача книги читателю (пять проверок, одна транзакция). */
+    @PreAuthorize(STAFF)
     @Transactional
     public Loan issueBook(String cardNumber, Isbn isbn, LocalDate date) {
         Reader reader = getReader(cardNumber);
@@ -244,6 +259,7 @@ public class LibraryService {
      * Если выдача хотя бы одной книги невозможна, ни одна не сохраняется
      * (транзакция откатывается полностью).
      */
+    @PreAuthorize(STAFF)
     @Transactional
     public List<Loan> issueBooksBatch(String cardNumber, List<Isbn> isbns, LocalDate date) {
         Reader reader = getReader(cardNumber);
@@ -256,6 +272,7 @@ public class LibraryService {
     }
 
     /** Возврат книги читателем. */
+    @PreAuthorize(STAFF)
     @Transactional
     public Loan returnBook(long id, LocalDate date) {
         Loan loan = getLoan(id);

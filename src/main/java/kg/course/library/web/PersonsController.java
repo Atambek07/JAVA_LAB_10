@@ -1,5 +1,7 @@
 package kg.course.library.web;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import kg.course.library.config.OpenApiConfig;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -24,6 +26,7 @@ import java.net.URI;
 /**
  * REST-контроллер персон (таблица {@code persons}, миграции V3__add.sql, V5__rename_users_to_persons.sql).
  */
+@SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
 @RestController
 @RequestMapping("/api/persons")
 @Tag(name = "Персоны", description = "CRUD персон")

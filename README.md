@@ -1,27 +1,26 @@
-# 🏛️ Library — Лабораторная работа № 5: поиск, пагинация и тестирование
+# 🏛️ Library — Лабораторная работа № 6: Spring Security и JWT
 
-Проект **Library** — лабораторная работа № 5 по курсу Java. Приложение «Библиотека»
-на **Spring Boot 4.1.2** с **PostgreSQL 17**, **Flyway**, **Spring Data JPA**,
-пагинацией, динамическими спецификациями и оптимистической блокировкой.
+Проект **Library** — лабораторная работа № 6 по курсу Java. Приложение «Библиотека»
+на **Spring Boot 4.1.2** с **PostgreSQL 17**, **Flyway**, **Spring Data JPA** и
+**Spring Security 7.1.2** (JWT, роли, защита методов).
 
-> **Предыдущая лабораторная (№ 4):** PostgreSQL, SQL, JDBC и Spring Data JPA.
-> **Лабораторная № 3:** REST API на Spring Boot.
-> Списковые эндпоинты изменены требованием лабы № 5: теперь они возвращают
-> `PageResponse<T>`, а не JSON-массив.
+> **Прошлые лабораторные:** № 5 — пагинация, Specifications, `@Version`, тесты;
+> № 4 — PostgreSQL и JPA; № 3 — REST API.
 
-## 📌 Краткое описание
+## 📌 Что нового в лабораторной № 6
 
-REST API для управления каталогом книг, читателями, выдачами и пользователями.
+- учётные записи `users` с ролями **READER / LIBRARIAN / ADMIN**, пароли — только BCrypt-хеш;
+- администратор создаётся при старте из `ADMIN_USERNAME` / `ADMIN_PASSWORD`;
+- `POST /api/auth/register` — регистрация читателя (билет выдаётся автоматически);
+- `POST /api/auth/login` — JWT (HS256, 15 минут) + refresh-токен (7 дней, в БД только хеш);
+- `POST /api/auth/refresh` (одноразовый refresh-токен), `POST /api/auth/logout`;
+- `POST /api/admin/librarians` — создание библиотекаря (ADMIN);
+- `GET /api/me`, `GET /api/me/loans` — данные читателя по токену;
+- правила доступа по ролям, `@PreAuthorize` на изменяющих методах, читатель видит только свою выдачу;
+- 401/403 в формате ProblemDetail; кнопка **Authorize** в Swagger UI;
+- доп. фича ЛР 5 (персоны с ИНН) переехала: `/api/users` → **`/api/persons`**, только ADMIN.
 
-Реализовано в лабораторной № 5:
-
-- пагинация и сортировка (`page`, `size`, `sort`) с ограничением полей;
-- динамическая фильтрация через `Specification` (`/api/books/search`);
-- поиск выдач по читателю, статусу и диапазону дат;
-- оптимистическая блокировка (`@Version`, `PUT /api/books/{isbn}`);
-- слоистые тесты: unit, `@WebMvcTest`, `@DataJpaTest`, `@SpringBootTest`;
-- Testcontainers PostgreSQL 17 для интеграционных тестов;
-- покрытие JaCoCo с порогом 60%.
+Подробно: [`docs/lab6/LAB6_COMPLETE_GUIDE.md`](docs/lab6/LAB6_COMPLETE_GUIDE.md).
 
 ## ⚙️ Требования к окружению
 
@@ -39,25 +38,51 @@ REST API для управления каталогом книг, читател
 cd library
 
 # 1) База данных для запуска приложения
-export DB_PASSWORD=secret
+export DB_PASSWORD=<пароль БД>
 # На этой машине порт 5432 занят локальным PostgreSQL 16:
 export DB_PORT=5433
 docker compose up -d
 
-# 2) Полная проверка: тесты + JaCoCo report + check
+# 2) Секреты ЛР 6 — обязательны, без них приложение не стартует
+export JWT_SECRET="$(openssl rand -base64 48)"   # не короче 32 байт
+export ADMIN_USERNAME=admin
+export ADMIN_PASSWORD=<≥ 8 символов, буквы и цифры, ≤ 72 байт>
+
+# 3) Полная проверка: тесты + JaCoCo report + check
 export JAVA_HOME=/home/atambek/.jdks/ms-21.0.12.1
 mvn clean verify
 
-# 3) Запуск приложения
+# 4) Запуск приложения
 mvn spring-boot:run
 ```
 
 > **Тесты не требуют `docker compose`:** Testcontainers сам поднимает
 > PostgreSQL 17 в отдельном контейнере со случайным портом.
 >
-> **Если порт 5432 свободен**, `DB_PORT` можно не задавать: по умолчанию
-> используется 5432. Пароль БД хранится только в переменной окружения
-> `DB_PASSWORD`, не в файлах.
+> **Порт БД:** по умолчанию `6767` (см. `application.properties` и `compose.yaml`),
+> переопределяется `DB_PORT`. Пароль БД, ключ JWT и пароль администратора хранятся
+> только в переменных окружения, не в файлах. Тестам секреты не нужны: тестовые
+> значения задаёт `maven-surefire-plugin` в `pom.xml`.
+>
+> ⚠️ Том `library-db-data` общий с ЛР 5: после запуска ЛР 6 (миграции V5–V7) ЛР 5 на нём не стартует.
+
+| Переменная | Обязательна | Назначение |
+|---|---|---|
+| `DB_PASSWORD` | нет | пароль PostgreSQL |
+| `DB_PORT` | нет | порт PostgreSQL на хосте (по умолчанию 6767) |
+| `JWT_SECRET` | **да** | ключ подписи JWT (HMAC SHA-256), ≥ 32 байт |
+| `ADMIN_USERNAME` | **да** | имя администратора, создаваемого при старте |
+| `ADMIN_PASSWORD` | **да** | пароль администратора |
+
+### Вход и токен
+
+```bash
+TOKEN=$(curl -s -X POST localhost:8080/api/auth/login -H 'Content-Type: application/json' \
+  -d "{\"username\":\"$ADMIN_USERNAME\",\"password\":\"$ADMIN_PASSWORD\"}" | jq -r .accessToken)
+curl localhost:8080/api/readers -H "Authorization: Bearer $TOKEN"
+```
+
+В Swagger UI: **Authorize** → вставить `accessToken`.
 
 После запуска:
 
@@ -79,17 +104,16 @@ SELECT version, description, success FROM flyway_schema_history ORDER BY install
 |---|---|
 | `V1__init.sql` | таблицы `books`, `authors`, `book_authors`, `readers`, `loans` |
 | `V2__seed.sql` | 4 книги, 5 авторов, 3 читателя |
-| `V3__add.sql` | таблица `users` (доп. фича) |
+| `V3__add.sql` | таблица `users` (доп. фича ЛР 5; в ЛР 6 переименована в `persons`) |
 | `V4__book_version.sql` | колонка `books.version` для оптимистической блокировки |
+| `V5__rename_users_to_persons.sql` | ЛР 6: `users` → `persons`, имя `users` отдано учётным записям |
+| `V6__auth_users.sql` | ЛР 6: учётные записи `users` (роль, BCrypt-хеш, билет читателя), `reader_card_seq` |
+| `V7__refresh_tokens.sql` | ЛР 6: `refresh_tokens` (SHA-256-хеш, срок действия) |
+
+Следующий свободный номер миграции — **V8**.
 
 Схема применяется автоматически при старте; Hibernate использует
-`ddl-auto=validate`. Если база создавалась старой (сломанной) версией
-`V3__add.sql`, пересоздайте том:
-
-```bash
-docker compose down -v
-docker compose up -d
-```
+`ddl-auto=validate`.
 
 ## ⚒️ Команды Maven
 
@@ -104,13 +128,22 @@ mvn spring-boot:run               # запуск на :8080
 
 ## 🔌 Основные эндпоинты
 
+Права: 🌐 все, 🔑 любой вошедший, 📗 READER, 📚 LIBRARIAN/ADMIN, 🛡️ ADMIN.
+
 | Метод | Путь | Описание |
 |---|---|---|
-| `GET` | `/api/books?page&size&sort&q` | список книг с пагинацией; `sort` только `title`/`year` |
-| `GET` | `/api/books/search?title&author&yearFrom&yearTo&available` | динамический поиск книг |
-| `GET/POST/PUT/DELETE` | `/api/books`, `/api/books/{isbn}` | CRUD книги; `PUT` проверяет `version` |
+| `POST` | `/api/auth/register` | 🌐 регистрация читателя |
+| `POST` | `/api/auth/login` | 🌐 вход: access- и refresh-токен |
+| `POST` | `/api/auth/refresh` | 🌐 новая пара токенов |
+| `POST` | `/api/auth/logout` | 🔑 отзыв всех refresh-токенов |
+| `POST` | `/api/admin/librarians` | 🛡️ создать библиотекаря |
+| `GET` | `/api/me`, `/api/me/loans` | 📗 профиль и выдачи читателя по токену |
+| `GET` | `/api/books?page&size&sort&q` | 🌐 список книг с пагинацией; `sort` только `title`/`year` |
+| `GET` | `/api/books/search?title&author&yearFrom&yearTo&available` | 🌐 динамический поиск книг |
+| `GET/POST/PUT/DELETE` | `/api/books`, `/api/books/{isbn}` | 🌐 чтение, 📚 изменение; `PUT` проверяет `version` |
 | `GET/POST` | `/api/readers` | список / регистрация читателя |
 | `GET` | `/api/readers/{card}/loans` | активные выдачи читателя |
+| `GET` | `/api/loans/{id}` | 📚 или 📗 владелец выдачи |
 | `GET` | `/api/loans?cardNumber&status&from&to&page&size` | выдачи с фильтрами и пагинацией |
 | `POST` | `/api/loans` | выдача книги |
 | `POST` | `/api/loans/{id}/return` | возврат книги |
@@ -118,9 +151,12 @@ mvn spring-boot:run               # запуск на :8080
 | `GET` | `/api/reports/top?n=5` | топ-N популярных книг |
 | `GET` | `/api/reports/by-category` | выдачи по категориям |
 | `GET` | `/api/reports/authors` | все авторы |
-| `GET/POST/PUT/DELETE` | `/api/users`, `/api/users/{id}` | CRUD пользователей (доп. фича) |
+| `GET/POST/PUT/DELETE` | `/api/persons`, `/api/persons/{id}` | 🛡️ CRUD персон с ИНН (доп. фича ЛР 5; до ЛР 6 был `/api/users`) |
 
-Ошибки — `application/problem+json` (RFC 9457). Для ошибок валидации
+Остальные `/api/readers/**`, `/api/loans/**`, `/api/reports/**` — 📚.
+Полный список с реальными ответами — [`docs/lab6/API_EXAMPLES.md`](docs/lab6/API_EXAMPLES.md).
+
+Ошибки — `application/problem+json` (RFC 9457); без токена — 401 (`WWW-Authenticate: Bearer`), без прав — 403. Для ошибок валидации
 дополнительно приходит свойство `errors` со списком `{field, message}`.
 
 ## ✅ Тесты и покрытие
@@ -134,23 +170,30 @@ mvn spring-boot:run               # запуск на :8080
 | `EntitiesValidationTest` | unit | 20 |
 | `LibraryLab2Test` | unit | 8 |
 | `LibraryTest` | unit | 5 |
-| **Итого** | | **101** |
+| `SecurityMatrixTest` | `@ParameterizedTest` матрица роль × эндпоинт | 50 |
+| `AuthIntegrationTest` | настоящие JWT, refresh, 401/403 | 22 |
+| `JwtRolesConverterTest`, `AdminInitializerTest` | unit | 5 |
+| **Итого** | | **178** |
 
 После `mvn clean verify`:
 
-- `INSTRUCTION` — **76.89%**;
-- `BRANCH` — **68.45%**;
-- `LINE` — **78.48%**;
+- `INSTRUCTION` — **81.3%**;
+- `BRANCH` — **70.4%**;
+- `LINE` — **82.7%**;
 - порог JaCoCo (60%) пройден, `BUILD SUCCESS`.
 
 Отчёт: `target/site/jacoco/index.html`.
 
 ## 🗂️ Документация
 
-Документы организованы по лабораторным работам в папках `docs/lab3/`, `docs/lab4/`, `docs/lab5/`.
+Документы организованы по лабораторным работам в папках `docs/lab3/` … `docs/lab6/`.
 
 | Лабораторная | Документ | Путь |
 |---|---|---|
+| **№ 6** | 📘 Полный гайд лабораторной № 6 | [`docs/lab6/LAB6_COMPLETE_GUIDE.md`](docs/lab6/LAB6_COMPLETE_GUIDE.md) |
+| **№ 6** | 🔌 Все эндпоинты с ответами | [`docs/lab6/API_EXAMPLES.md`](docs/lab6/API_EXAMPLES.md) |
+| **№ 6** | ❓ Ответы на контрольные вопросы | [`docs/lab6/LAB6_ANSWERS.md`](docs/lab6/LAB6_ANSWERS.md) |
+| **№ 7** | 📙 Handoff для лабораторной № 7 | [`docs/lab6/LAB7_AGENT_HANDOFF.md`](docs/lab6/LAB7_AGENT_HANDOFF.md) |
 | **№ 5** | 📘 Полный гайд лабораторной № 5 (MD) | [`docs/lab5/LAB5_COMPLETE_GUIDE.md`](docs/lab5/LAB5_COMPLETE_GUIDE.md) |
 | **№ 5** | 📙 Handoff для лабораторной № 5 (из лабы № 4) | [`docs/lab4/LAB5_AGENT_HANDOFF.md`](docs/lab4/LAB5_AGENT_HANDOFF.md) |
 | **№ 5** | 10 задач с кодом и объяснением | [`docs/lab5/10_ЗАДАНИЙ_ЛАБА5_С_КОДОМ_И_ОБЪЯСНЕНИЕМ.md`](docs/lab5/10_ЗАДАНИЙ_ЛАБА5_С_КОДОМ_И_ОБЪЯСНЕНИЕМ.md) |

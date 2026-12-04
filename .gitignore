@@ -1,11 +1,23 @@
+# Сборка Maven (jar, отчёты JaCoCo и surefire)
+target/
+out/
+
+# IntelliJ IDEA
 .idea/
 *.iml
+
+# Секреты окружения (ЛР 9: .env.example коммитится, .env — нет)
+.env
+
+# Логи и lock-файлы офисных программ (открытая методичка)
+*.log
+.~lock.*
+~$*
+
+# Python/Node/локальная БД (оставлено из общего шаблона)
 __pycache__/
 *.pyc
 db.sqlite3
-.env
 venv/
 .venv/
 node_modules/
-target/
-out/

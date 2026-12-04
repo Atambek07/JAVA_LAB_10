@@ -11,7 +11,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-library}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
     ports:
-      # Хост-порт по умолчанию 5432 (по заданию). Если на хосте уже занят другим
+      # Хост-порт по умолчанию 6767. Если на хосте уже занят другим
       # сервером PostgreSQL, можно переопределить: export DB_PORT=5433
       - "${DB_PORT:-6767}:5432"
     volumes:

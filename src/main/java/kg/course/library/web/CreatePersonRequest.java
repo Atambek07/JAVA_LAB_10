@@ -6,11 +6,11 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * Запрос на создание пользователя (POST /api/users).
+ * Запрос на создание персоны (POST /api/persons).
  */
-public record CreateUserRequest(
+public record CreatePersonRequest(
 
-        @NotBlank(message = "Имя пользователя обязательно")
+        @NotBlank(message = "Имя персоны обязательно")
         String name,
 
         @Min(value = 0, message = "Возраст не может быть отрицательным")

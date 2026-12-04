@@ -319,19 +319,19 @@ class EntitiesValidationTest {
     }
 
     // ------------------------------------------------------------------
-    // User (фича users из V3__add.sql)
+    // Person (фича ЛР 5, таблица persons после V5)
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("User: валидный ИНН сохраняется, все граничные значения допустимы")
-    void user_validInn_accepted() {
-        User user = new User("Алексей", 30, 22406200801061L);
-        assertEquals("Алексей", user.getName());
-        assertEquals(30, user.getAge());
-        assertEquals(22406200801061L, user.getInn());
+    @DisplayName("Person: валидный ИНН сохраняется, все граничные значения допустимы")
+    void person_validInn_accepted() {
+        Person person = new Person("Алексей", 30, 22406200801061L);
+        assertEquals("Алексей", person.getName());
+        assertEquals(30, person.getAge());
+        assertEquals(22406200801061L, person.getInn());
         // Границы 14-значного ИНН: от 10^13 (10000000000000) до 14 девяток (99999999999999)
-        User min = new User(null, null, 10000000000000L);
-        User max = new User(null, null, 99999999999999L);
+        Person min = new Person(null, null, 10000000000000L);
+        Person max = new Person(null, null, 99999999999999L);
         assertEquals(10000000000000L, min.getInn());
         assertEquals(99999999999999L, max.getInn());
 
@@ -339,15 +339,15 @@ class EntitiesValidationTest {
         min.setAge(25);
         assertEquals("Мария", min.getName());
         assertEquals(25, min.getAge());
-        assertTrue(user.toString().contains("22406200801061"));
+        assertTrue(person.toString().contains("22406200801061"));
     }
 
     @Test
-    @DisplayName("User: null, короткий и длинный ИНН отклоняются; пустая строка имени отклоняется")
-    void user_invalidInn_rejected() {
-        assertThrows(IllegalArgumentException.class, () -> new User("Имя", 30, null));
-        assertThrows(IllegalArgumentException.class, () -> new User("Имя", 30, 99999999999999L + 1));
-        assertThrows(IllegalArgumentException.class, () -> new User("Имя", 30, 10000000000000L - 1));
-        assertThrows(IllegalArgumentException.class, () -> new User("  ", 30, 22406200801061L));
+    @DisplayName("Person: null, короткий и длинный ИНН отклоняются; пустая строка имени отклоняется")
+    void person_invalidInn_rejected() {
+        assertThrows(IllegalArgumentException.class, () -> new Person("Имя", 30, null));
+        assertThrows(IllegalArgumentException.class, () -> new Person("Имя", 30, 99999999999999L + 1));
+        assertThrows(IllegalArgumentException.class, () -> new Person("Имя", 30, 10000000000000L - 1));
+        assertThrows(IllegalArgumentException.class, () -> new Person("  ", 30, 22406200801061L));
     }
 }

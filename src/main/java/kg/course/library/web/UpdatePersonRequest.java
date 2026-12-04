@@ -4,9 +4,9 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
 /**
- * Запрос на изменение пользователя (PUT /api/users/{id}).
+ * Запрос на изменение персоны (PUT /api/persons/{id}).
  */
-public record UpdateUserRequest(
+public record UpdatePersonRequest(
         String name,
 
         @Min(value = 0, message = "Возраст не может быть отрицательным")

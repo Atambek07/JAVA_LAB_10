@@ -117,18 +117,21 @@ class RepositoryTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("V1–V4 применяются к пустой базе, seed-данные накатываются")
+    @DisplayName("V1–V5 применяются к пустой базе, seed-данные накатываются")
     void flywayMigrations_appliedSuccessfully() {
         List<Map<String, Object>> history = jdbc.queryForList(
                 "SELECT version, success FROM flyway_schema_history ORDER BY installed_rank");
 
-        assertThat(history).hasSize(4);
+        assertThat(history).hasSize(5);
         assertThat(history).allSatisfy(row -> assertThat(row.get("success")).isEqualTo(true));
 
         List<String> versions = history.stream()
                 .map(row -> String.valueOf(row.get("version")))
                 .toList();
-        assertThat(versions).containsExactly("1", "2", "3", "4");
+        assertThat(versions).containsExactly("1", "2", "3", "4", "5");
+
+        // V5: таблица users (фича ЛР 5) переименована в persons, данные сохранены
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM persons", Integer.class)).isGreaterThanOrEqualTo(2);
 
         // Seed-данные из V2 доступны после наката
         assertThat(bookRepository.count()).isGreaterThanOrEqualTo(4);

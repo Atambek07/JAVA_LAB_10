@@ -8,7 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * JPA-сущность «Пользователь» (таблица {@code users}, миграция V3__add.sql).
+ * JPA-сущность «Персона» (таблица {@code persons}, миграции V3__add.sql, V5__rename_users_to_persons.sql).
  * <p>
  * ИНН — 14-значный номер, уникален на уровне БД (CHECK: от 10<sup>14</sup> до
  * 10<sup>15</sup>−1). Хранится как {@code BIGINT}, поэтому тип поля — {@code Long}
@@ -16,8 +16,8 @@ import jakarta.persistence.Table;
  * </p>
  */
 @Entity
-@Table(name = "users")
-public class User {
+@Table(name = "persons")
+public class Person {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -33,16 +33,16 @@ public class User {
     private Long inn;
 
     /** Конструктор без параметров для JPA (protected). */
-    protected User() {
+    protected Person() {
     }
 
     /** Открытый конструктор с проверкой аргументов. */
-    public User(String name, Integer age, Long inn) {
+    public Person(String name, Integer age, Long inn) {
         if (inn == null || inn < 10_000_000_000_000L || inn > 99_999_999_999_999L) {
             throw new IllegalArgumentException("ИНН должен быть 14-значным числом: " + inn);
         }
         if (name != null && name.isBlank()) {
-            throw new IllegalArgumentException("Имя пользователя не может быть пустой строкой");
+            throw new IllegalArgumentException("Имя персоны не может быть пустой строкой");
         }
         this.name = name;
         this.age = age;
@@ -75,6 +75,6 @@ public class User {
 
     @Override
     public String toString() {
-        return "User{id=" + id + ", name='" + name + "', age=" + age + ", inn=" + inn + "}";
+        return "Person{id=" + id + ", name='" + name + "', age=" + age + ", inn=" + inn + "}";
     }
 }

@@ -304,13 +304,13 @@ class LibraryServiceTest {
     @Test
     void searchBooks_delegatesSpecificationToRepository() {
         Pageable pageable = PageRequest.of(0, 10);
-        when(bookRepository.findAll(any(Specification.class), eq(pageable)))
+        when(bookRepository.findAll(org.mockito.ArgumentMatchers.<Specification<Book>>any(), eq(pageable)))
                 .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
         var result = service.searchBooks("java", null, null, null, null, pageable);
 
         assertThat(result.getContent()).isEmpty();
-        ArgumentCaptor<Specification<Book>> captor = ArgumentCaptor.forClass(Specification.class);
+        ArgumentCaptor<Specification<Book>> captor = ArgumentCaptor.captor();
         verify(bookRepository).findAll(captor.capture(), eq(pageable));
         assertThat(captor.getValue()).isNotNull();
     }
@@ -318,13 +318,13 @@ class LibraryServiceTest {
     @Test
     void searchLoans_delegatesSpecificationToRepository() {
         Pageable pageable = PageRequest.of(0, 10);
-        when(loanRepository.findAll(any(Specification.class), eq(pageable)))
+        when(loanRepository.findAll(org.mockito.ArgumentMatchers.<Specification<Loan>>any(), eq(pageable)))
                 .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
         var result = service.searchLoans("R-00001", null, null, null, LocalDate.of(2026, 12, 7), pageable);
 
         assertThat(result.getContent()).isEmpty();
-        verify(loanRepository).findAll(any(Specification.class), eq(pageable));
+        verify(loanRepository).findAll(org.mockito.ArgumentMatchers.<Specification<Loan>>any(), eq(pageable));
     }
 
     // ------------------------------------------------------------------

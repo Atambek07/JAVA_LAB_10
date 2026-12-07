@@ -222,6 +222,19 @@
                 </configuration>
             </plugin>
 
+            <!-- ЛР 10, задание 4: все предупреждения компилятора включены и считаются ошибкой -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <showWarnings>true</showWarnings>
+                    <failOnWarning>true</failOnWarning>
+                    <compilerArgs>
+                        <arg>-Xlint:all</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+
             <!-- Задание 8: покрытие кода тестами (JaCoCo) -->
             <plugin>
                 <groupId>org.jacoco</groupId>
@@ -272,6 +285,12 @@
                                 <rule>
                                     <element>BUNDLE</element>
                                     <limits>
+                                        <!-- ЛР 10, задание 4: покрытие строк не ниже 70 % -->
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.70</minimum>
+                                        </limit>
                                         <limit>
                                             <counter>INSTRUCTION</counter>
                                             <value>COVEREDRATIO</value>

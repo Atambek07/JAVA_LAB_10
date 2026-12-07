@@ -70,6 +70,7 @@ class WebPagesIntegrationTest {
 
     @AfterEach
     void removeBooks() {
+        jdbc.update("DELETE FROM fines WHERE book_isbn LIKE '978990%'");
         jdbc.update("DELETE FROM users WHERE username = 'web-reader'");
         jdbc.update("DELETE FROM loans WHERE book_isbn LIKE '978990%'");
         jdbc.update("DELETE FROM book_authors WHERE book_isbn LIKE '978990%'");
@@ -366,6 +367,30 @@ class WebPagesIntegrationTest {
                 .andExpect(content().string(containsString("Вернуть до " + due + ": «Тестовая книга 12»")));
         mockMvc.perform(get("/books").with(LIBRARIAN))
                 .andExpect(content().string(not(containsString("Вернуть до"))));
+    }
+
+    /** ЛР 10, задание 2: штраф виден читателю, библиотекарь отмечает оплату на странице выдач, отчёт по штрафам. */
+    @Test
+    void fines_readerSeesDebt_librarianMarksPaid() throws Exception {
+        jdbc.update("INSERT INTO users (username, password_hash, role, card_number) VALUES ('web-reader', 'x', 'READER', 'R-00001')");
+        Long id = jdbc.queryForObject("INSERT INTO loans (book_isbn, card_number, issued_on, due_on) VALUES "
+                + "('9789900000013', 'R-00001', CURRENT_DATE - 20, CURRENT_DATE - 6) RETURNING id", Long.class);
+        mockMvc.perform(post("/loans/" + id + "/return").header("HX-Request", "true").with(LIBRARIAN).with(csrf()))
+                .andExpect(content().string(allOf(containsString("Неоплаченные штрафы"), containsString("Отметить оплату"),
+                        containsString("30.00"))));
+        mockMvc.perform(get("/me/loans").with(user("web-reader").roles("READER")))
+                .andExpect(content().string(allOf(containsString("Мои штрафы"), containsString("К оплате: 30.00 сом"))));
+
+        Long fineId = jdbc.queryForObject("SELECT id FROM fines WHERE book_isbn = '9789900000013'", Long.class);
+        mockMvc.perform(post("/loans/fines/" + fineId + "/pay").header("HX-Request", "true").with(LIBRARIAN).with(csrf()))
+                .andExpect(content().string(containsString("оплачен")));
+        mockMvc.perform(post("/loans/fines/" + fineId + "/pay").header("HX-Request", "true").with(LIBRARIAN).with(csrf()))
+                .andExpect(content().string(containsString("уже оплачен")));
+        mockMvc.perform(post("/loans/fines/" + fineId + "/pay").with(READER).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(get("/me/loans").with(user("web-reader").roles("READER")))
+                .andExpect(content().string(allOf(containsString("оплачен "), not(containsString("К оплате")))));
+        mockMvc.perform(get("/reports").with(LIBRARIAN))
+                .andExpect(content().string(allOf(containsString("Штрафы за "), containsString("Итого"))));
     }
 
     @Test

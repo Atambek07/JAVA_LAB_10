@@ -135,7 +135,7 @@ class ReservationServiceTest {
     void assignFreeCopies_holdsFirstInQueueForThreeDays_andPublishesEvent() {
         Reservation first = new Reservation(book, reader, Instant.now(clock));
         when(reservations.findFirstByBookIsbnAndStatusOrderByCreatedAtAscIdAsc(ISBN, ReservationStatus.WAITING))
-                .thenReturn(Optional.of(first), Optional.empty());
+                .thenReturn(Optional.of(first)).thenReturn(Optional.empty());
 
         List<Reservation> held = service.assignFreeCopies(book, TODAY);
 
@@ -169,7 +169,7 @@ class ReservationServiceTest {
         Reservation waiting = new Reservation(book, next, Instant.now(clock));
         when(reservations.findWithBookAndReaderById(1L)).thenReturn(Optional.of(mine));
         when(reservations.findFirstByBookIsbnAndStatusOrderByCreatedAtAscIdAsc(ISBN, ReservationStatus.WAITING))
-                .thenReturn(Optional.of(waiting), Optional.empty());
+                .thenReturn(Optional.of(waiting)).thenReturn(Optional.empty());
 
         service.cancel(CARD, 1L);
 
@@ -195,7 +195,7 @@ class ReservationServiceTest {
         when(reservations.findByStatusAndHeldUntilBeforeOrderByIdAsc(ReservationStatus.HELD, TODAY))
                 .thenReturn(List.of(stale));
         when(reservations.findFirstByBookIsbnAndStatusOrderByCreatedAtAscIdAsc(ISBN, ReservationStatus.WAITING))
-                .thenReturn(Optional.of(waiting), Optional.empty());
+                .thenReturn(Optional.of(waiting)).thenReturn(Optional.empty());
 
         assertThat(service.expireHolds(TODAY)).isEqualTo(1);
 

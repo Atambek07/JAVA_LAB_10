@@ -9,7 +9,10 @@ import java.util.List;
  */
 public class InvalidSortException extends LibraryException {
 
-    private final List<String> invalidFields;
+    private static final long serialVersionUID = 1L;
+
+    // transient: исключение не сериализуется (не уходит по сети), а List сам по себе не Serializable
+    private final transient List<String> invalidFields;
 
     public InvalidSortException(List<String> invalidFields, java.util.Set<String> allowedFields) {
         super("Сортировка разрешена только по полям " + allowedFields

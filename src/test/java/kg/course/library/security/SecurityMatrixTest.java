@@ -114,6 +114,23 @@ class SecurityMatrixTest {
             "READER,    POST,   /api/admin/librarians,               403",
             "LIBRARIAN, POST,   /api/admin/librarians,               403",
             "ADMIN,     POST,   /api/admin/librarians,               400",
+            // ЛР 10, задание 3: журнал действий — ADMIN
+            "ANONYMOUS, GET,    /api/admin/audit,                    401",
+            "READER,    GET,    /api/admin/audit,                    403",
+            "LIBRARIAN, GET,    /api/admin/audit,                    403",
+            "ADMIN,     GET,    /api/admin/audit,                    200",
+            // ЛР 10, задание 2: штрафы — LIBRARIAN, ADMIN; отчёт — как /api/reports/**
+            "ANONYMOUS, GET,    /api/fines,                          401",
+            "READER,    GET,    /api/fines,                          403",
+            "LIBRARIAN, GET,    /api/fines,                          200",
+            "READER,    POST,   /api/fines/999999/pay,               403",
+            "LIBRARIAN, POST,   /api/fines/999999/pay,               404",
+            "ADMIN,     POST,   /api/fines/999999/pay,               404",
+            "READER,    GET,    /api/reports/fines?year=2026,        403",
+            "LIBRARIAN, GET,    /api/reports/fines?year=2026,        200",
+            // ЛР 10, задание 1: очередь броней — LIBRARIAN, ADMIN
+            "READER,    GET,    /api/reservations?isbn=9785170906302, 403",
+            "LIBRARIAN, GET,    /api/reservations?isbn=9785170906302, 200",
             // /api/persons/** (фича ЛР 5) — ADMIN
             "LIBRARIAN, GET,    /api/persons,                        403",
             "ADMIN,     GET,    /api/persons,                        200",
@@ -123,6 +140,11 @@ class SecurityMatrixTest {
             "ADMIN,     GET,    /api/me/loans,                       403",
             "READER,    GET,    /api/me,                             200",
             "READER,    GET,    /api/me/loans,                       200",
+            // ЛР 10: свои штрафы и брони — READER
+            "READER,    GET,    /api/me/fines,                       200",
+            "READER,    GET,    /api/me/reservations,                200",
+            "LIBRARIAN, GET,    /api/me/fines,                       403",
+            "ANONYMOUS, POST,   /api/me/reservations,                401",
             // ЛР 9, задание 5: Actuator — пробы всем, остальное только ADMIN
             "ANONYMOUS, GET,    /actuator/health/liveness,           200",
             "ANONYMOUS, GET,    /actuator/health/readiness,          200",

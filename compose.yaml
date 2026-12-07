@@ -1,26 +1,53 @@
-# Docker Compose для лабораторной работы № 4
-# Запуск:   export DB_PASSWORD=secret
-#           docker compose up -d
+# ЛР 9: приложение + PostgreSQL в Docker Compose.
+# Первый запуск:  cp .env.example .env   # заполнить значения
+#                 docker compose up --build
+# Только БД (для mvn spring-boot:run на хосте): docker compose up -d db
 services:
   db:
     image: postgres:17
-    container_name: library-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-library}
       POSTGRES_USER: ${POSTGRES_USER:-library}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+      # без DB_PASSWORD в .env compose не запустится и назовёт переменную
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD не задан в .env}
     ports:
-      # Хост-порт по умолчанию 6767. Если на хосте уже занят другим
-      # сервером PostgreSQL, можно переопределить: export DB_PORT=5433
+      # Хост-порт по умолчанию 6767 (5432 на этом компьютере занят локальным PostgreSQL)
       - "${DB_PORT:-6767}:5432"
     volumes:
       - library-db-data:/var/lib/postgresql/data
+    # ЛР 9, задание 2: готовность БД проверяет pg_isready
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-library} -d ${POSTGRES_DB:-library}"]
       interval: 5s
       timeout: 5s
       retries: 12
 
+  # ЛР 9, задание 2: приложение собирается из Dockerfile проекта
+  app:
+    build: .
+    image: library-app:latest
+    restart: unless-stopped
+    # переменные окружения приложения (секреты) — из .env; файл обязателен
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      # внутри сети Compose БД доступна по имени сервиса и порту контейнера
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-library}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-library}
+      APP_STORAGE_DIR: /app/storage
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    volumes:
+      # каталог обложек и отчётов (ЛР 7) — именованный том, переживает пересоздание контейнера
+      - library-storage:/app/storage
+    # запуск только после того, как healthcheck БД вернул healthy
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   library-db-data:
+  library-storage:

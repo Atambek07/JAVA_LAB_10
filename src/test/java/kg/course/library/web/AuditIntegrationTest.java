@@ -125,6 +125,15 @@ class AuditIntegrationTest {
         mockMvc.perform(get("/api/admin/audit").param("size", "500").with(as("audit-admin", "ADMIN")))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/admin/audit").with(as("audit-lib", "LIBRARIAN"))).andExpect(status().isForbidden());
+        // ошибки параметров — ProblemDetail на русском и с requestId
+        mockMvc.perform(get("/api/admin/audit").param("action", "UNKNOWN").with(as("audit-admin", "ADMIN")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("'action'")))
+                .andExpect(jsonPath("$.requestId").exists());
+        mockMvc.perform(get("/api/reports/fines").with(as("audit-lib", "LIBRARIAN")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Обязательный параметр 'year' не передан"))
+                .andExpect(jsonPath("$.requestId").exists());
 
         // страница журнала: админ видит записи, библиотекарь — 403
         mockMvc.perform(get("/admin/audit").param("action", "BOOK_DELETED").with(user("web-admin").roles("ADMIN")))

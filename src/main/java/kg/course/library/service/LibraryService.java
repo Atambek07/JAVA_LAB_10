@@ -413,7 +413,7 @@ public class LibraryService {
             metrics.rejected("no_copies");
             throw new BookUnavailableException(heldForOthers > 0
                     ? "Свободные экземпляры книги «" + book.getTitle() + "» закреплены за читателями из очереди броней"
-                    : "Нет свободных экземпляров книги " + book.getTitle() + " ");
+                    : "Нет свободных экземпляров книги «" + book.getTitle() + "»");
         }
 
         LocalDate dueOn = reader.getCategory().dueDate(date);

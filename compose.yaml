@@ -38,6 +38,8 @@ services:
         required: true
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      # ЛР 10: «сегодня» для выдач, сроков и штрафов — по местному времени, а не по UTC контейнера
+      TZ: ${TZ:-Asia/Bishkek}
       # внутри сети Compose БД доступна по имени сервиса и порту контейнера
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-library}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-library}

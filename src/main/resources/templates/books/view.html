@@ -50,7 +50,7 @@
             <tr th:each="r, st : ${queue}">
                 <td th:text="${st.count}">1</td>
                 <td th:text="${r.reader.cardNumber} + ' · ' + ${r.reader.fullName}">R-00001 · Читатель</td>
-                <td th:text="${r.createdAt}">2026-12-07T10:00:00Z</td>
+                <td th:text="${#temporals.format(r.createdAt, 'yyyy-MM-dd HH:mm')}">2026-12-07 10:00</td>
                 <td th:text="${r.status.name() == 'HELD'} ? 'закреплена до ' + ${r.heldUntil} : 'ожидает'">ожидает</td>
             </tr>
             </tbody>

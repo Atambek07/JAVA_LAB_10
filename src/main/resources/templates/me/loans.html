@@ -52,7 +52,7 @@
         <tbody>
         <tr th:each="row : ${reservations}" th:with="r=${row.reservation}">
             <td><a th:href="@{/books/{isbn}(isbn=${r.book.isbn.value})}" th:text="${r.book.title}">Книга</a></td>
-            <td th:text="${r.createdAt}">2026-12-07T10:00:00Z</td>
+            <td th:text="${#temporals.format(r.createdAt, 'yyyy-MM-dd HH:mm')}">2026-12-07 10:00</td>
             <td th:switch="${r.status.name()}">
                 <span th:case="'WAITING'" th:text="'в очереди, место ' + ${row.position}">в очереди</span>
                 <span th:case="'HELD'" class="badge" th:text="'закреплена до ' + ${r.heldUntil}">закреплена</span>

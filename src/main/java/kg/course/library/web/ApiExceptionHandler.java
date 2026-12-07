@@ -205,11 +205,34 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
      * {@code sendError} передаёт ответ Spring Boot, который показывает шаблон {@code error/<код>.html}.
      * Для REST API поведение ЛР 3–7 не меняется. Возврат {@code null} — ответ уже сформирован.
      */
+    /** ЛР 10: нет обязательного параметра запроса (например, year у отчёта штрафов) — 400 с понятным текстом. */
+    @Override
+    protected ResponseEntity<Object> handleMissingServletRequestParameter(
+            org.springframework.web.bind.MissingServletRequestParameterException ex, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+        return toResponse(ex, HttpStatus.BAD_REQUEST,
+                "Обязательный параметр '" + ex.getParameterName() + "' не передан", request);
+    }
+
+    /** ЛР 10: параметр неверного типа (например, action=UNKNOWN или from=вчера) — 400 с понятным текстом. */
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(org.springframework.beans.TypeMismatchException ex,
+                                                        HttpHeaders headers, HttpStatusCode status,
+                                                        WebRequest request) {
+        String name = ex.getPropertyName() != null ? ex.getPropertyName() : "параметр";
+        return toResponse(ex, HttpStatus.BAD_REQUEST,
+                "Недопустимое значение '" + ex.getValue() + "' параметра '" + name + "'", request);
+    }
+
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
                                                              HttpStatusCode statusCode, WebRequest request) {
         // ЛР 9, задание 7: requestId из MDC (RequestIdFilter) — в каждый ProblemDetail, включая ответы базового класса
         String requestId = org.slf4j.MDC.get(RequestIdFilter.MDC_KEY);
+        // базовый класс передаёт body == null и берёт тело из исключения уже в super — тогда requestId терялся
+        if (body == null && ex instanceof org.springframework.web.ErrorResponse error) {
+            body = error.getBody();
+        }
         if (body instanceof ProblemDetail problem && requestId != null) {
             problem.setProperty("requestId", requestId);
         }

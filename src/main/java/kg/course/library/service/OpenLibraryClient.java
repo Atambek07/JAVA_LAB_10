@@ -99,7 +99,10 @@ public class OpenLibraryClient {
             if (isTimeout(e)) {
                 throw new ExternalServiceTimeoutException("Open Library не ответил вовремя", e);
             }
-            throw new ExternalServiceException("Open Library недоступен: " + e.getMostSpecificCause().getMessage(), e);
+            Throwable cause = e.getMostSpecificCause();
+            // у UnresolvedAddressException (DNS не ответил) сообщения нет — тогда имя класса, а не «null»
+            String reason = cause.getMessage() != null ? cause.getMessage() : cause.getClass().getSimpleName();
+            throw new ExternalServiceException("Open Library недоступен: " + reason, e);
         } catch (RestClientException e) {
             // ответ 2xx, но тело не прочитать: не JSON (страница обслуживания), битый JSON, обрыв при чтении
             if (isTimeout(e)) {

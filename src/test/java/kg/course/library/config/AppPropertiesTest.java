@@ -43,7 +43,9 @@ class AppPropertiesTest {
                     "app.openlibrary.retry-delay=500ms",
                     "app.storage.dir=./storage",
                     "app.reports.overdue-cron=0 0 8 * * *",
-                    "app.notifications.due-soon-cron=0 0 9 * * *");
+                    "app.notifications.due-soon-cron=0 0 9 * * *",
+                    "app.reservations.hold-days=3",
+                    "app.reservations.expiry-cron=0 0 1 * * *");
 
     @Test
     void bindsAllParameters() {
@@ -58,6 +60,7 @@ class AppPropertiesTest {
             assertThat(props.storage().dir().getFileName()).isEqualTo(Path.of("storage"));
             assertThat(props.reports().overdueCron()).isEqualTo("0 0 8 * * *");
             assertThat(props.notifications().dueSoonCron()).isEqualTo("0 0 9 * * *");
+            assertThat(props.reservations().holdDays()).isEqualTo(3);
             // секреты не попадают в toString (журнал, сообщения об ошибках)
             assertThat(props.toString()).doesNotContain("test-only-jwt-secret").doesNotContain("Admin12345");
         });

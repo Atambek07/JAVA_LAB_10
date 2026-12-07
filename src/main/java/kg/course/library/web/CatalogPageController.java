@@ -1,7 +1,14 @@
 package kg.course.library.web;
 
 import kg.course.library.entity.Isbn;
+import kg.course.library.service.AuthService;
 import kg.course.library.service.LibraryService;
+import kg.course.library.service.NotFoundException;
+import kg.course.library.service.ReservationException;
+import kg.course.library.service.ReservationService;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import kg.course.library.entity.Author;
 import kg.course.library.entity.Book;
 import kg.course.library.service.CoverService;
@@ -36,11 +43,16 @@ public class CatalogPageController {
     private final LibraryService library;
     private final CoverService covers;
     private final ViewCounter viewCounter;
+    private final ReservationService reservations;
+    private final AuthService accounts;
 
-    public CatalogPageController(LibraryService library, CoverService covers, ViewCounter viewCounter) {
+    public CatalogPageController(LibraryService library, CoverService covers, ViewCounter viewCounter,
+                                 ReservationService reservations, AuthService accounts) {
         this.library = library;
         this.covers = covers;
         this.viewCounter = viewCounter;
+        this.reservations = reservations;
+        this.accounts = accounts;
     }
 
     /** Каталог: 10 книг на странице, поиск по названию и автору; параметры поиска идут в ссылки страниц. */
@@ -62,12 +74,47 @@ public class CatalogPageController {
 
     /** Карточка книги; просмотр учитывается так же, как GET /api/books/{isbn} (ЛР 7). */
     @GetMapping("/books/{isbn}")
-    public String view(@PathVariable String isbn, Model model) {
+    public String view(@PathVariable String isbn, Authentication authentication, Model model) {
         Book book = library.getBook(new Isbn(isbn));
         viewCounter.increment(book.getIsbn().value());
-        model.addAttribute("row", row(book));
+        BookRow row = row(book);
+        model.addAttribute("row", row);
         model.addAttribute("hasCover", covers.find(book.getIsbn()).isPresent());
+        // ЛР 10, задание 1: читатель видит свою бронь или кнопку «Забронировать», библиотекарь — очередь
+        if (hasRole(authentication, "ROLE_READER")) {
+            accounts.cardNumberOf(authentication.getName()).ifPresent(card -> {
+                var mine = reservations.reservationsOf(card).stream()
+                        .filter(r -> r.getBook().getIsbn().equals(book.getIsbn()) && r.getStatus().isActive())
+                        .findFirst();
+                model.addAttribute("myReservation", mine.orElse(null));
+                model.addAttribute("myPosition", mine.map(reservations::positionOf).orElse(null));
+                model.addAttribute("canReserve", mine.isEmpty() && row.available() <= 0);
+            });
+        }
+        if (hasRole(authentication, "ROLE_LIBRARIAN") || hasRole(authentication, "ROLE_ADMIN")) {
+            model.addAttribute("queue", reservations.queue(book.getIsbn()));
+        }
         return "books/view";
+    }
+
+    /** ЛР 10, задание 1: кнопка «Забронировать» (Post/Redirect/Get, итог — одноразовое сообщение). */
+    @PostMapping("/books/{isbn}/reserve")
+    public String reserve(@PathVariable String isbn, Authentication authentication, RedirectAttributes redirect) {
+        String card = accounts.cardNumberOf(authentication.getName())
+                .orElseThrow(() -> new NotFoundException("У пользователя нет читательского билета"));
+        try {
+            var reservation = reservations.reserve(card, new Isbn(isbn));
+            redirect.addFlashAttribute("message", "Книга забронирована, ваше место в очереди: "
+                    + reservations.positionOf(reservation));
+        } catch (ReservationException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/books/" + new Isbn(isbn).value();
+    }
+
+    private static boolean hasRole(Authentication authentication, String role) {
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals(role));
     }
 
     /**

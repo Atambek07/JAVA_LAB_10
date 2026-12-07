@@ -88,6 +88,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/loans/{id}").authenticated()
                         .requestMatchers("/api/readers/**", "/api/loans/**").hasAnyRole(LIBRARIAN, ADMIN)
                         .requestMatchers("/api/reports/**").hasAnyRole(LIBRARIAN, ADMIN)
+                        // ЛР 10: очередь броней и штрафы — библиотекарь и администратор
+                        .requestMatchers("/api/reservations/**", "/api/fines/**").hasAnyRole(LIBRARIAN, ADMIN)
                         .requestMatchers("/api/admin/**").hasRole(ADMIN)
                         // доп. фича ЛР 5 (персоны с ИНН) — только администратор (решение пользователя)
                         .requestMatchers("/api/persons/**").hasRole(ADMIN)
@@ -135,6 +137,8 @@ public class SecurityConfig {
                                 "/favicon.ico").permitAll()
                         // формы книг выше правила GET /books/{isbn}: шаблон {isbn} совпал бы и с «new»
                         .requestMatchers("/books/new", "/books/*/edit").hasAnyRole(LIBRARIAN, ADMIN)
+                        // ЛР 10: кнопка «Забронировать» на карточке — только читатель
+                        .requestMatchers(HttpMethod.POST, "/books/*/reserve").hasRole("READER")
                         .requestMatchers(HttpMethod.GET, "/", "/books", "/books/{isbn}").permitAll()
                         .requestMatchers("/books/**").hasAnyRole(LIBRARIAN, ADMIN)
                         .requestMatchers("/loans/**", "/reports/**").hasAnyRole(LIBRARIAN, ADMIN)

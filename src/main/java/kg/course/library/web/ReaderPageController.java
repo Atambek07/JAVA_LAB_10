@@ -1,5 +1,11 @@
 package kg.course.library.web;
 
+import kg.course.library.entity.Reservation;
+import kg.course.library.service.ReservationException;
+import kg.course.library.service.ReservationService;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import kg.course.library.service.LibraryService;
 import kg.course.library.service.NotFoundException;
 import kg.course.library.service.AuthService;
@@ -20,23 +26,50 @@ public class ReaderPageController {
 
     private final LibraryService library;
     private final AuthService accounts;
+    private final ReservationService reservations;
     private final Clock clock;
 
-    public ReaderPageController(LibraryService library, AuthService accounts, Clock clock) {
+    /** ЛР 10: строка таблицы броней — бронь и место в очереди. */
+    public record ReservationRow(Reservation reservation, Integer position) {
+    }
+
+    public ReaderPageController(LibraryService library, AuthService accounts, ReservationService reservations,
+                                Clock clock) {
         this.library = library;
         this.accounts = accounts;
+        this.reservations = reservations;
         this.clock = clock;
     }
 
     @GetMapping("/me/loans")
     public String myLoans(Authentication authentication, Model model) {
-        String card = accounts.cardNumberOf(authentication.getName())
-                .orElseThrow(() -> new NotFoundException("У пользователя нет читательского билета"));
+        String card = cardOf(authentication);
         LocalDate today = LocalDate.now(clock);
         model.addAttribute("reader", library.getReader(card));
         model.addAttribute("rows", library.loansOfReader(card).stream()
                 .map(loan -> new LoansPageController.LoanRow(loan, loan.isOverdue(today)))
                 .toList());
+        // ЛР 10, задание 1: брони читателя
+        model.addAttribute("reservations", reservations.reservationsOf(card).stream()
+                .map(r -> new ReservationRow(r, reservations.positionOf(r)))
+                .toList());
         return "me/loans";
+    }
+
+    /** ЛР 10, задание 1: отмена своей брони со страницы «Мои книги». */
+    @PostMapping("/me/reservations/{id}/cancel")
+    public String cancelReservation(@PathVariable long id, Authentication authentication, RedirectAttributes redirect) {
+        try {
+            reservations.cancel(cardOf(authentication), id);
+            redirect.addFlashAttribute("message", "Бронь отменена");
+        } catch (ReservationException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/me/loans";
+    }
+
+    private String cardOf(Authentication authentication) {
+        return accounts.cardNumberOf(authentication.getName())
+                .orElseThrow(() -> new NotFoundException("У пользователя нет читательского билета"));
     }
 }

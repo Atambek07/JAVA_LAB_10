@@ -62,19 +62,23 @@ public class LibraryService {
     private final ApplicationEventPublisher events;
     /** ЛР 9, задание 6: счётчики выдач и отказов. */
     private final LoanMetrics metrics;
+    /** ЛР 10, задание 1: очередь броней и закрепления. */
+    private final ReservationService reservations;
 
     public LibraryService(BookRepository bookRepository,
                           AuthorRepository authorRepository,
                           ReaderRepository readerRepository,
                           LoanRepository loanRepository,
                           ApplicationEventPublisher events,
-                          LoanMetrics metrics) {
+                          LoanMetrics metrics,
+                          ReservationService reservations) {
         this.bookRepository = bookRepository;
         this.authorRepository = authorRepository;
         this.readerRepository = readerRepository;
         this.loanRepository = loanRepository;
         this.events = events;
         this.metrics = metrics;
+        this.reservations = reservations;
     }
 
     // ------------------------------------------------------------------
@@ -183,9 +187,10 @@ public class LibraryService {
         return getBook(isbn).getCopies();
     }
 
+    /** Свободные экземпляры: всего − на руках − закреплённые за читателями из очереди (ЛР 10). */
     @Transactional(readOnly = true)
     public int availableCopies(Isbn isbn) {
-        return totalCopies(isbn) - (int) loanRepository.countByBookIsbnAndReturnedOnIsNull(isbn);
+        return (int) reservations.freeCopies(getBook(isbn));
     }
 
     /**
@@ -336,7 +341,11 @@ public class LibraryService {
     @Transactional
     public Loan returnBook(long id, LocalDate date) {
         Loan loan = getLoan(id);
+        // ЛР 10: блокировка строки книги — закрепление за очередью не смешивается с параллельной выдачей
+        Book book = lockBook(loan.getBook().getIsbn());
         Loan returned = loanRepository.save(loan.markReturned(date));
+        // задание 1: освободившийся экземпляр — первому в очереди броней
+        reservations.assignFreeCopies(book, date);
         events.publishEvent(new LoanEvent(LoanEvent.Type.RETURNED, returned.getId(),
                 returned.getBook().getIsbn().value(), returned.getBook().getTitle(), returned.getReader().getCardNumber()));
         return returned;
@@ -366,15 +375,22 @@ public class LibraryService {
                     "Превышен лимит книг на руках (" + reader.getCategory().maxBooks() + ") для читателя " + cardNumber);
         }
 
-        // Проверка 5: есть свободные экземпляры
-        if (loanRepository.countByBookIsbnAndReturnedOnIsNull(book.getIsbn()) >= book.getCopies()) {
+        // Проверка 5: есть свободные экземпляры. ЛР 10: экземпляры, закреплённые за другими
+        // читателями из очереди броней, выдать нельзя; свой закреплённый — можно.
+        long onLoan = loanRepository.countByBookIsbnAndReturnedOnIsNull(book.getIsbn());
+        long heldForOthers = reservations.heldForOthers(book.getIsbn(), cardNumber);
+        if (onLoan + heldForOthers >= book.getCopies()) {
             metrics.rejected("no_copies");
-            throw new BookUnavailableException("Нет свободных экземпляров книги " + book.getTitle() + " ");
+            throw new BookUnavailableException(heldForOthers > 0
+                    ? "Свободные экземпляры книги «" + book.getTitle() + "» закреплены за читателями из очереди броней"
+                    : "Нет свободных экземпляров книги " + book.getTitle() + " ");
         }
 
         LocalDate dueOn = reader.getCategory().dueDate(date);
         Loan loan = loanRepository.save(new Loan(book, reader, date, dueOn, null));
         metrics.issued(reader.getCategory());
+        // ЛР 10: активная бронь читателя на эту книгу выполнена
+        reservations.fulfill(book.getIsbn(), cardNumber);
         events.publishEvent(new LoanEvent(LoanEvent.Type.ISSUED, loan.getId(),
                 book.getIsbn().value(), book.getTitle(), cardNumber));
         return loan;

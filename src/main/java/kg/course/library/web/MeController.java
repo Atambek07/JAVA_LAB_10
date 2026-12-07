@@ -3,7 +3,16 @@ package kg.course.library.web;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import kg.course.library.entity.Isbn;
 import kg.course.library.service.LibraryService;
+import kg.course.library.service.ReservationService;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import kg.course.library.config.OpenApiConfig;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -26,10 +35,12 @@ import java.util.List;
 public class MeController {
 
     private final LibraryService library;
+    private final ReservationService reservations;
     private final Clock clock;
 
-    public MeController(LibraryService library, Clock clock) {
+    public MeController(LibraryService library, ReservationService reservations, Clock clock) {
         this.library = library;
+        this.reservations = reservations;
         this.clock = clock;
     }
 
@@ -46,6 +57,29 @@ public class MeController {
         return library.loansOfReader(cardNumber(jwt)).stream()
                 .map(loan -> LoanResponse.from(loan, today))
                 .toList();
+    }
+
+    @GetMapping("/reservations")
+    @Operation(summary = "Брони текущего читателя (ЛР 10)", description = "Все брони, новые сверху; position — место в очереди")
+    public List<ReservationResponse> myReservations(@AuthenticationPrincipal Jwt jwt) {
+        return reservations.reservationsOf(cardNumber(jwt)).stream()
+                .map(r -> ReservationResponse.from(r, reservations.positionOf(r)))
+                .toList();
+    }
+
+    @PostMapping("/reservations")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Забронировать книгу (ЛР 10)",
+            description = "Только если свободных экземпляров нет; не более 1 активной брони на книгу и 3 всего — иначе 409")
+    public ReservationResponse reserve(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ReservationRequest request) {
+        var reservation = reservations.reserve(cardNumber(jwt), new Isbn(request.isbn()));
+        return ReservationResponse.from(reservation, reservations.positionOf(reservation));
+    }
+
+    @DeleteMapping("/reservations/{id}")
+    @Operation(summary = "Отменить свою бронь (ЛР 10)", description = "Чужая или несуществующая бронь — 404, уже не активная — 409")
+    public ReservationResponse cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+        return ReservationResponse.from(reservations.cancel(cardNumber(jwt), id), null);
     }
 
     private static String cardNumber(Jwt jwt) {

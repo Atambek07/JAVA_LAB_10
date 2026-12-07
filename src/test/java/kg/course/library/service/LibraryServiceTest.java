@@ -71,6 +71,8 @@ class LibraryServiceTest {
     private org.springframework.context.ApplicationEventPublisher events;
     @Mock
     private kg.course.library.service.LoanMetrics metrics;
+    @Mock
+    private ReservationService reservations;
 
     @InjectMocks
     private LibraryService service;

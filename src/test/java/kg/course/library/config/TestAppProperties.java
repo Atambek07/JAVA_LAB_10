@@ -29,6 +29,7 @@ public final class TestAppProperties {
                         Duration.ofMinutes(10), batchTimeout, Duration.ofMillis(500)),
                 new AppProperties.Storage(storageDir),
                 new AppProperties.Reports("0 0 8 * * *"),
-                new AppProperties.Notifications("0 0 9 * * *"));
+                new AppProperties.Notifications("0 0 9 * * *"),
+                new AppProperties.Reservations(3, "0 0 1 * * *"));
     }
 }

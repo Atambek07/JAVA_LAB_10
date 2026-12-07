@@ -8,6 +8,7 @@
 <main>
     <!--/* задание 3: flash-сообщение после сохранения формы — выводится один раз */-->
     <div class="alert success" th:if="${message}" th:text="${message}">Книга сохранена</div>
+    <div class="alert error" th:if="${error}" th:text="${error}">Ошибка</div>
     <p><a th:href="@{/books}">← Каталог</a></p>
     <div class="card">
         <div>
@@ -27,8 +28,34 @@
             <div class="actions" sec:authorize="hasAnyRole('LIBRARIAN','ADMIN')">
                 <a th:href="@{/books/{isbn}/edit(isbn=${row.book.isbn.value})}" class="button primary">Изменить</a>
             </div>
+            <!--/* ЛР 10, задание 1: бронь читателя */-->
+            <div class="actions" sec:authorize="hasRole('READER')">
+                <p th:if="${myReservation != null and myReservation.status.name() == 'HELD'}" class="alert success"
+                   th:text="'Книга закреплена за вами до ' + ${myReservation.heldUntil} + ' включительно'">Закреплена</p>
+                <p th:if="${myReservation != null and myReservation.status.name() == 'WAITING'}" class="hint"
+                   th:text="'Вы в очереди на эту книгу, место ' + ${myPosition}">В очереди</p>
+                <form th:if="${canReserve}" method="post" th:action="@{/books/{isbn}/reserve(isbn=${row.book.isbn.value})}">
+                    <button type="submit" class="primary">Забронировать</button>
+                </form>
+            </div>
         </div>
     </div>
+    <!--/* ЛР 10, задание 1: очередь броней — библиотекарь и администратор */-->
+    <section th:if="${queue != null}">
+        <h2>Очередь броней</h2>
+        <p th:if="${queue.isEmpty()}" class="hint">Броней нет.</p>
+        <table th:unless="${queue.isEmpty()}">
+            <thead><tr><th>№</th><th>Читатель</th><th>Создана</th><th>Состояние</th></tr></thead>
+            <tbody>
+            <tr th:each="r, st : ${queue}">
+                <td th:text="${st.count}">1</td>
+                <td th:text="${r.reader.cardNumber} + ' · ' + ${r.reader.fullName}">R-00001 · Читатель</td>
+                <td th:text="${r.createdAt}">2026-12-07T10:00:00Z</td>
+                <td th:text="${r.status.name() == 'HELD'} ? 'закреплена до ' + ${r.heldUntil} : 'ожидает'">ожидает</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

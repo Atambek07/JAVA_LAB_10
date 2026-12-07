@@ -52,6 +52,9 @@ class ProfilesIntegrationTest {
             assertThat(env.getDefaultProfiles()).containsExactly("dev");
             assertThat(env.getProperty("spring.jpa.show-sql", Boolean.class)).isTrue();
             assertThat(env.getProperty("logging.level.kg.course.library")).isEqualTo("debug");
+            // ЛР 9, задание 8: корректная остановка с ожиданием 20 с (общая настройка для всех профилей)
+            assertThat(env.getProperty("server.shutdown")).isEqualTo("graceful");
+            assertThat(env.getProperty("spring.lifecycle.timeout-per-shutdown-phase")).isEqualTo("20s");
             mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk());
             mockMvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
         }

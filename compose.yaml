@@ -47,6 +47,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # ЛР 9, задание 8: после SIGTERM Docker ждёт 30 с (больше 20 с ожидания запросов в приложении),
+    # и только потом посылает SIGKILL; по умолчанию было бы 10 с
+    stop_grace_period: 30s
     # ЛР 9, задание 5: готовность приложения — проба readiness на порту управления 9091
     # (в образе Alpine есть wget из BusyBox; при ответе не 2xx он завершается с ошибкой)
     healthcheck:

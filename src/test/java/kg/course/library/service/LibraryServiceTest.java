@@ -75,6 +75,8 @@ class LibraryServiceTest {
     private ReservationService reservations;
     @Mock
     private FineService fines;
+    @Mock
+    private AuditService audit;
 
     @InjectMocks
     private LibraryService service;

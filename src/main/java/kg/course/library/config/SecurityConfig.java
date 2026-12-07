@@ -143,6 +143,7 @@ public class SecurityConfig {
                         .requestMatchers("/books/**").hasAnyRole(LIBRARIAN, ADMIN)
                         .requestMatchers("/loans/**", "/reports/**").hasAnyRole(LIBRARIAN, ADMIN)
                         .requestMatchers("/me/**").hasRole("READER")
+                        .requestMatchers("/admin/**").hasRole(ADMIN)
                         // остальное, в том числе /ws (ЛР 8, задание 7), — только после входа
                         .anyRequest().authenticated())
                 .formLogin(form -> form

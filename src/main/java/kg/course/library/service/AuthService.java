@@ -1,5 +1,6 @@
 package kg.course.library.service;
 
+import kg.course.library.entity.AuditAction;
 import kg.course.library.entity.ReaderCategory;
 import kg.course.library.entity.Reader;
 import kg.course.library.entity.RefreshToken;
@@ -41,6 +42,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final Duration refreshTtl;
+    private final AuditService audit;
 
     public AuthService(UserRepository userRepository,
                        ReaderRepository readerRepository,
@@ -48,6 +50,7 @@ public class AuthService {
                        PasswordEncoder passwordEncoder,
                        AuthenticationManager authenticationManager,
                        JwtService jwtService,
+                       AuditService audit,
                        AppProperties properties) {
         this.userRepository = userRepository;
         this.readerRepository = readerRepository;
@@ -56,6 +59,7 @@ public class AuthService {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.refreshTtl = properties.jwt().refreshTtl();
+        this.audit = audit;
     }
 
     /**
@@ -67,7 +71,11 @@ public class AuthService {
         requireFreeUsername(username);
         // saveAndFlush: INSERT сразу, чтобы дубликат номера (гонка с POST /api/readers) упал здесь же → 409
         Reader reader = readerRepository.saveAndFlush(new Reader(nextFreeCardNumber(), fullName, category));
-        return userRepository.save(new User(username, passwordEncoder.encode(password), Role.READER, reader));
+        User user = userRepository.save(new User(username, passwordEncoder.encode(password), Role.READER, reader));
+        // ЛР 10, задание 3: самостоятельная регистрация — действует сам новый пользователь
+        audit.recordAs(username, AuditAction.USER_CREATED, "USER", username,
+                "Регистрация читателя " + reader.getCardNumber() + " (" + category + ")");
+        return user;
     }
 
     /** Задание 2: библиотекаря создаёт только администратор (URL-правило + защита метода). */
@@ -75,7 +83,9 @@ public class AuthService {
     @Transactional
     public User createLibrarian(String username, String password) {
         requireFreeUsername(username);
-        return userRepository.save(new User(username, passwordEncoder.encode(password), Role.LIBRARIAN, null));
+        User user = userRepository.save(new User(username, passwordEncoder.encode(password), Role.LIBRARIAN, null));
+        audit.record(AuditAction.USER_CREATED, "USER", username, "Создан библиотекарь " + username);
+        return user;
     }
 
     /**

@@ -1,5 +1,6 @@
 package kg.course.library.service;
 
+import kg.course.library.entity.AuditAction;
 import kg.course.library.entity.Role;
 import kg.course.library.entity.User;
 import kg.course.library.repository.UserRepository;
@@ -25,9 +26,11 @@ public class AdminInitializer implements ApplicationRunner {
     private final PasswordEncoder passwordEncoder;
     private final String username;
     private final String password;
+    private final AuditService audit;
 
     public AdminInitializer(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                            AppProperties properties) {
+                            AppProperties properties, AuditService audit) {
+        this.audit = audit;
         // пустые ADMIN_USERNAME/ADMIN_PASSWORD отклоняет @NotBlank в AppProperties ещё до создания бина
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
@@ -49,6 +52,7 @@ public class AdminInitializer implements ApplicationRunner {
             return;
         }
         userRepository.save(new User(username, passwordEncoder.encode(password), Role.ADMIN, null));
+        audit.record(AuditAction.USER_CREATED, "USER", username, "Создан администратор " + username + " при старте");
         log.info("Создан администратор '{}'", username);
     }
 }

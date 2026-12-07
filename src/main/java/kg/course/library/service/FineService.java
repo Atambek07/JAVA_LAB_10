@@ -1,5 +1,6 @@
 package kg.course.library.service;
 
+import kg.course.library.entity.AuditAction;
 import kg.course.library.entity.Fine;
 import kg.course.library.entity.Loan;
 import kg.course.library.repository.FineRepository;
@@ -24,9 +25,11 @@ public class FineService {
     private static final String STAFF = "hasAnyRole('LIBRARIAN', 'ADMIN')";
 
     private final FineRepository fines;
+    private final AuditService audit;
 
-    public FineService(FineRepository fines) {
+    public FineService(FineRepository fines, AuditService audit) {
         this.fines = fines;
+        this.audit = audit;
     }
 
     /** Возврат позже срока — штраф в той же транзакции, что и возврат; в срок — ничего. */
@@ -53,7 +56,10 @@ public class FineService {
         Fine fine = fines.findWithReaderById(id).orElseThrow(() ->
                 new NotFoundException("Штраф №" + id + " не найден"));
         fine.pay(date);
-        return fines.save(fine);
+        Fine saved = fines.save(fine);
+        audit.record(AuditAction.FINE_PAID, "FINE", id, "Оплачен штраф " + fine.getAmount() + " сом, читатель "
+                + fine.getReader().getCardNumber() + ", книга «" + fine.getBookTitle() + "»");
+        return saved;
     }
 
     @Transactional(readOnly = true)

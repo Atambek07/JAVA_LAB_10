@@ -24,7 +24,8 @@ class AdminInitializerTest {
 
     private final UserRepository users = mock(UserRepository.class);
     private final PasswordEncoder encoder = mock(PasswordEncoder.class);
-    private final AdminInitializer initializer = new AdminInitializer(users, encoder, TestAppProperties.defaults());
+    private final kg.course.library.service.AuditService audit = mock(kg.course.library.service.AuditService.class);
+    private final AdminInitializer initializer = new AdminInitializer(users, encoder, TestAppProperties.defaults(), audit);
 
     @Test
     void createsAdmin_whenAbsent() {
@@ -35,6 +36,9 @@ class AdminInitializerTest {
         initializer.run(null);
 
         verify(users).save(any(User.class));
+        // ЛР 10, задание 3: создание администратора — в журнале от имени system
+        verify(audit).record(org.mockito.ArgumentMatchers.eq(kg.course.library.entity.AuditAction.USER_CREATED),
+                org.mockito.ArgumentMatchers.eq("USER"), org.mockito.ArgumentMatchers.eq("admin"), any());
     }
 
     @Test

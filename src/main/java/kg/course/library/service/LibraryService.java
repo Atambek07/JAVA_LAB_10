@@ -1,5 +1,6 @@
 package kg.course.library.service;
 
+import kg.course.library.entity.AuditAction;
 import kg.course.library.entity.Isbn;
 
 import kg.course.library.entity.Author;
@@ -67,6 +68,8 @@ public class LibraryService {
     private final ReservationService reservations;
     /** ЛР 10, задание 2: штрафы за просрочку. */
     private final FineService fines;
+    /** ЛР 10, задание 3: журнал действий (в той же транзакции). */
+    private final AuditService audit;
 
     public LibraryService(BookRepository bookRepository,
                           AuthorRepository authorRepository,
@@ -75,7 +78,8 @@ public class LibraryService {
                           ApplicationEventPublisher events,
                           LoanMetrics metrics,
                           ReservationService reservations,
-                          FineService fines) {
+                          FineService fines,
+                          AuditService audit) {
         this.bookRepository = bookRepository;
         this.authorRepository = authorRepository;
         this.readerRepository = readerRepository;
@@ -84,6 +88,7 @@ public class LibraryService {
         this.metrics = metrics;
         this.reservations = reservations;
         this.fines = fines;
+        this.audit = audit;
     }
 
     // ------------------------------------------------------------------
@@ -173,7 +178,10 @@ public class LibraryService {
         book.setTitle(title);
         book.setYear(year);
         book.setCopies(copies);
-        return bookRepository.save(book);
+        Book saved = bookRepository.save(book);
+        audit.record(AuditAction.BOOK_UPDATED, "BOOK", isbn.value(),
+                "Книга «" + title + "»: год " + year + ", экземпляров " + copies);
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -212,7 +220,10 @@ public class LibraryService {
             resolvedAuthors.add(resolved);
         }
         book.setAuthors(resolvedAuthors);
-        return bookRepository.save(book);
+        Book saved = bookRepository.save(book);
+        audit.record(AuditAction.BOOK_CREATED, "BOOK", saved.getIsbn().value(),
+                "Добавлена книга «" + saved.getTitle() + "», экземпляров " + saved.getCopies());
+        return saved;
     }
 
     /**
@@ -231,6 +242,7 @@ public class LibraryService {
 
         loanRepository.deleteByBookIsbn(isbn);
         bookRepository.delete(book);
+        audit.record(AuditAction.BOOK_DELETED, "BOOK", isbn.value(), "Удалена книга «" + book.getTitle() + "»");
     }
 
     // ------------------------------------------------------------------
@@ -350,7 +362,10 @@ public class LibraryService {
         Book book = lockBook(loan.getBook().getIsbn());
         Loan returned = loanRepository.save(loan.markReturned(date));
         // ЛР 10, задание 2: возврат позже срока — штраф в той же транзакции
-        fines.accrueIfLate(returned, date);
+        var fine = fines.accrueIfLate(returned, date);
+        audit.record(AuditAction.LOAN_RETURNED, "LOAN", returned.getId(),
+                "Возврат «" + book.getTitle() + "» читателем " + returned.getReader().getCardNumber()
+                        + fine.map(f -> ", штраф " + f.getAmount() + " сом за " + f.getDaysOverdue() + " дн.").orElse(""));
         // задание 1: освободившийся экземпляр — первому в очереди броней
         reservations.assignFreeCopies(book, date);
         events.publishEvent(new LoanEvent(LoanEvent.Type.RETURNED, returned.getId(),
@@ -404,6 +419,8 @@ public class LibraryService {
         LocalDate dueOn = reader.getCategory().dueDate(date);
         Loan loan = loanRepository.save(new Loan(book, reader, date, dueOn, null));
         metrics.issued(reader.getCategory());
+        audit.record(AuditAction.LOAN_ISSUED, "LOAN", loan.getId(),
+                "Выдача «" + book.getTitle() + "» читателю " + cardNumber + " до " + dueOn);
         // ЛР 10: активная бронь читателя на эту книгу выполнена
         reservations.fulfill(book.getIsbn(), cardNumber);
         events.publishEvent(new LoanEvent(LoanEvent.Type.ISSUED, loan.getId(),

@@ -27,6 +27,7 @@
         <a sec:authorize="hasAnyRole('LIBRARIAN','ADMIN')" th:href="@{/loans}">Выдачи</a>
         <a sec:authorize="hasAnyRole('LIBRARIAN','ADMIN')" th:href="@{/reports}">Отчёты</a>
         <a sec:authorize="hasRole('READER')" th:href="@{/me/loans}">Мои книги</a>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/audit}">Журнал</a>
     </nav>
     <div class="user">
         <th:block sec:authorize="isAuthenticated()">

@@ -35,6 +35,8 @@ class FineServiceTest {
 
     @Mock
     FineRepository repository;
+    @Mock
+    AuditService audit;
     @InjectMocks
     FineService service;
 
@@ -88,6 +90,8 @@ class FineServiceTest {
         when(repository.save(fine)).thenReturn(fine);
 
         assertThat(service.pay(1L, DUE.plusDays(5)).getPaidOn()).isEqualTo(DUE.plusDays(5));
+        verify(audit).record(org.mockito.ArgumentMatchers.eq(kg.course.library.entity.AuditAction.FINE_PAID),
+                org.mockito.ArgumentMatchers.eq("FINE"), org.mockito.ArgumentMatchers.eq(1L), any());
         // повторная оплата — IllegalStateException → 409 в ApiExceptionHandler
         assertThatThrownBy(() -> service.pay(1L, DUE.plusDays(6))).isInstanceOf(IllegalStateException.class);
     }

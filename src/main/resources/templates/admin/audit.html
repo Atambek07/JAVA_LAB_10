@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<!--/* ЛР 10, задание 3: журнал действий — только ADMIN */-->
+<head th:replace="~{fragments/layout :: head('Журнал действий')}"></head>
+<body th:hx-headers="${csrfHeaders}">
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <h1>Журнал действий</h1>
+    <form method="get" th:action="@{/admin/audit}" class="form">
+        <div class="form-row">
+            <label>Пользователь <input type="text" name="username" th:value="${username}"></label>
+            <label>Действие
+                <select name="action">
+                    <option value="">все</option>
+                    <option th:each="a : ${actions}" th:value="${a}" th:text="${a}" th:selected="${a == action}">BOOK_CREATED</option>
+                </select>
+            </label>
+            <label>С <input type="date" name="from" th:value="${from}"></label>
+            <label>По <input type="date" name="to" th:value="${to}"></label>
+            <button type="submit" class="button primary">Показать</button>
+        </div>
+    </form>
+    <div class="alert error" th:if="${error}" th:text="${error}">Ошибка</div>
+    <th:block th:if="${page != null}">
+        <p th:if="${page.isEmpty()}" class="hint">Записей нет.</p>
+        <table th:unless="${page.isEmpty()}">
+            <thead><tr><th>Время</th><th>Пользователь</th><th>Действие</th><th>Объект</th><th>Описание</th></tr></thead>
+            <tbody>
+            <tr th:each="e : ${page.content}">
+                <td th:text="${#temporals.format(e.createdAt, 'yyyy-MM-dd HH:mm:ss')}">2026-12-08 10:00:00</td>
+                <td th:text="${e.username}">admin</td>
+                <td><span class="badge" th:text="${e.action}">BOOK_CREATED</span></td>
+                <td th:text="${e.entityType} + ' ' + ${e.entityId}">BOOK 978…</td>
+                <td th:text="${e.description}">Описание</td>
+            </tr>
+            </tbody>
+        </table>
+        <div class="pager" th:if="${page.totalPages > 1}">
+            <a th:if="${page.hasPrevious()}" class="button small"
+               th:href="@{/admin/audit(page=${page.number - 1},username=${username},action=${action},from=${from},to=${to})}">← Назад</a>
+            <span th:text="'Страница ' + ${page.number + 1} + ' из ' + ${page.totalPages}">Страница 1 из 2</span>
+            <a th:if="${page.hasNext()}" class="button small"
+               th:href="@{/admin/audit(page=${page.number + 1},username=${username},action=${action},from=${from},to=${to})}">Вперёд →</a>
+        </div>
+    </th:block>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

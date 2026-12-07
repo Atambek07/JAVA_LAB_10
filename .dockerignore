@@ -1,0 +1,12 @@
+# ЛР 9, задание 1: в контекст сборки не попадают результаты сборки, файлы IDE и секреты
+target/
+.idea/
+*.iml
+.vscode/
+.env
+.git/
+storage/
+docs/
+monitoring/
+*.log
+.~lock.*

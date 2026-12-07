@@ -284,6 +284,47 @@ class LibraryServiceTest {
         verify(bookRepository, never()).save(any());
     }
 
+    /** ЛР 10: закреплённые за бронями экземпляры тоже нельзя «убрать» правкой книги. */
+    @Test
+    void updateBook_copiesBelowLoansPlusHeld_throws() {
+        Book book = book("978-0-13-468599-1", 3);
+        book.setVersion(0);
+        when(bookRepository.findByIsbn(book.getIsbn())).thenReturn(Optional.of(book));
+        when(loanRepository.countByBookIsbnAndReturnedOnIsNull(book.getIsbn())).thenReturn(1L);
+        when(reservations.heldCount(book.getIsbn())).thenReturn(1L);
+
+        assertThatThrownBy(() -> service.updateBook(book.getIsbn(), "Новое", 2021, 1, 0))
+                .isInstanceOf(BookUnavailableException.class)
+                .hasMessageContaining("закреплено за бронями 1");
+        verify(bookRepository, never()).save(any());
+    }
+
+    /** ЛР 10: новые экземпляры сразу закрепляются за очередью. */
+    @Test
+    void updateBook_morecopies_assignsToQueue() {
+        Book book = book("978-0-13-468599-1", 1);
+        book.setVersion(0);
+        when(bookRepository.findByIsbn(book.getIsbn())).thenReturn(Optional.of(book));
+        when(bookRepository.save(book)).thenReturn(book);
+
+        service.updateBook(book.getIsbn(), "Книга", 2020, 2, 0);
+
+        verify(reservations).assignFreeCopies(book);
+    }
+
+    /** ЛР 10: книгу с активными бронями удалить нельзя (409), брони не пропадают молча. */
+    @Test
+    void removeBook_withActiveReservations_conflict() {
+        Book book = book("978-0-13-468599-1", 1);
+        when(bookRepository.findByIsbn(book.getIsbn())).thenReturn(Optional.of(book));
+        when(reservations.hasActive(book.getIsbn())).thenReturn(true);
+
+        assertThatThrownBy(() -> service.removeBook(book.getIsbn()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("активные брони");
+        verify(bookRepository, never()).delete(any(Book.class));
+    }
+
     // ------------------------------------------------------------------
     // Задание 1/2: пагинация и поиск книг (делегирование в репозиторий)
     // ------------------------------------------------------------------

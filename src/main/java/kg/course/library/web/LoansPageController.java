@@ -73,7 +73,7 @@ public class LoansPageController {
         try {
             Loan loan = library.returnBook(id, LocalDate.now(clock));
             model.addAttribute("notice", "Книга «" + loan.getBook().getTitle() + "» возвращена");
-        } catch (LibraryException | IllegalStateException e) {
+        } catch (LibraryException | IllegalStateException | org.springframework.dao.OptimisticLockingFailureException e) {
             model.addAttribute("error", e.getMessage());
         }
         addRows(model);
@@ -86,7 +86,7 @@ public class LoansPageController {
         try {
             var fine = fines.pay(id, LocalDate.now(clock));
             model.addAttribute("notice", "Штраф №" + fine.getId() + " (" + fine.getAmount() + " сом) оплачен");
-        } catch (LibraryException | IllegalStateException | IllegalArgumentException e) {
+        } catch (LibraryException | IllegalStateException | IllegalArgumentException | org.springframework.dao.OptimisticLockingFailureException e) {
             model.addAttribute("error", e.getMessage());
         }
         addRows(model);

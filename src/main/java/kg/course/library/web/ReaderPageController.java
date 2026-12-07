@@ -73,7 +73,7 @@ public class ReaderPageController {
         try {
             reservations.cancel(cardOf(authentication), id);
             redirect.addFlashAttribute("message", "Бронь отменена");
-        } catch (ReservationException e) {
+        } catch (ReservationException | org.springframework.dao.OptimisticLockingFailureException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/me/loans";

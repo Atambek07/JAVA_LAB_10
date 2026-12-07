@@ -128,7 +128,7 @@ class ReservationIntegrationTest {
 
         // возврат: экземпляр закрепляется за первым в очереди на 3 дня, ему уходит уведомление
         mockMvc.perform(post("/api/loans/" + loanId + "/return").with(librarian())).andExpect(status().isOk());
-        LocalDate until = LocalDate.now().plusDays(3);
+        LocalDate until = LocalDate.now().plusDays(2); // «на 3 дня»: сегодня и ещё два дня включительно
         mockMvc.perform(get("/api/reservations").param("isbn", ISBN).with(librarian()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].cardNumber").value("R-00002"))
@@ -142,6 +142,12 @@ class ReservationIntegrationTest {
                         && note.isbn().equals(ISBN) && note.dueOn().equals(until)
                         && note.text().contains("закреплена за вами")));
         verify(messaging, never()).convertAndSendToUser(eq("res-teacher"), any(), any(Object.class));
+        // фильтр available=true согласован с availableCopies: закреплённый экземпляр — не свободный
+        mockMvc.perform(get("/api/books/search").param("available", "true").param("size", "100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[?(@.isbn == '" + ISBN + "')]").isEmpty());
+        // книгу с активными бронями удалить нельзя
+        mockMvc.perform(delete("/api/books/" + ISBN).with(librarian())).andExpect(status().isConflict());
 
         // свободных экземпляров для остальных нет: книга закреплена
         mockMvc.perform(get("/api/books/" + ISBN)).andExpect(jsonPath("$.availableCopies").value(0));
@@ -171,7 +177,7 @@ class ReservationIntegrationTest {
         mockMvc.perform(post("/api/loans/" + loanId + "/return").with(librarian())).andExpect(status().isOk());
 
         // через 4 дня закрепление R-00002 истекло — книга переходит к R-00003
-        assertThat(reservationService.expireHolds(LocalDate.now().plusDays(4))).isEqualTo(1);
+        assertThat(reservationService.expireHolds(LocalDate.now().plusDays(3))).isEqualTo(1);
         mockMvc.perform(get("/api/me/reservations").with(reader("res-guest", "R-00002")))
                 .andExpect(jsonPath("$[0].status").value("EXPIRED"));
         mockMvc.perform(get("/api/me/reservations").with(reader("res-teacher", "R-00003")))

@@ -89,7 +89,13 @@ public final class BookSpecifications {
             sub.select(cb.count(loan)).where(
                     cb.equal(loan.get("book"), root),
                     cb.isNull(loan.get("returnedOn")));
-            return cb.greaterThan(root.get("copies"), sub);
+            // ЛР 10: закреплённые за очередью броней экземпляры тоже не свободны (как availableCopies)
+            Subquery<Long> held = query.subquery(Long.class);
+            Root<kg.course.library.entity.Reservation> reservation = held.from(kg.course.library.entity.Reservation.class);
+            held.select(cb.count(reservation)).where(
+                    cb.equal(reservation.get("book"), root),
+                    cb.equal(reservation.get("status"), kg.course.library.entity.ReservationStatus.HELD));
+            return cb.greaterThan(root.get("copies"), cb.sum(sub, held));
         };
     }
 

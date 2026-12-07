@@ -66,7 +66,7 @@ public class ReservationService {
     @Transactional
     public Reservation reserve(String cardNumber, Isbn isbn) {
         Book book = lockBook(isbn);
-        Reader reader = readers.findById(cardNumber).orElseThrow(() ->
+        Reader reader = readers.findForUpdate(cardNumber).orElseThrow(() ->
                 new NotFoundException("Читатель с номером билета " + cardNumber + " не зарегистрирован"));
         if (loans.existsByReaderCardNumberAndBookIsbnAndReturnedOnIsNull(cardNumber, isbn)) {
             throw new ReservationException("Книга «" + book.getTitle() + "» уже у вас на руках");
@@ -123,7 +123,8 @@ public class ReservationService {
                 break;
             }
             Reservation reservation = next.get();
-            reservation.hold(today.plusDays(holdDays));
+            // «на 3 дня» = день закрепления и ещё два: D, D+1, D+2 включительно; снимается в ночь на D+3
+            reservation.hold(today.plusDays(holdDays - 1L));
             reservations.saveAndFlush(reservation);
             held.add(reservation);
             events.publishEvent(new ReservationHeldEvent(reservation.getId(), book.getIsbn().value(),
@@ -133,6 +134,24 @@ public class ReservationService {
             free--;
         }
         return held;
+    }
+
+    /** Изменилось число экземпляров книги (её правка): новые свободные — первым в очереди. */
+    @Transactional
+    public List<Reservation> assignFreeCopies(Book book) {
+        return assignFreeCopies(book, LocalDate.now(clock));
+    }
+
+    /** Закреплённые экземпляры книги (их нельзя убрать правкой числа экземпляров). */
+    @Transactional(readOnly = true)
+    public long heldCount(Isbn isbn) {
+        return reservations.countByBookIsbnAndStatus(isbn, ReservationStatus.HELD);
+    }
+
+    /** Есть ли у книги активные брони (удалять такую книгу нельзя). */
+    @Transactional(readOnly = true)
+    public boolean hasActive(Isbn isbn) {
+        return !reservations.findByBookIsbnAndStatusInOrderByCreatedAtAscIdAsc(isbn, ReservationStatus.ACTIVE).isEmpty();
     }
 
     /** Свободно = экземпляры − на руках − закреплённые за очередью. */

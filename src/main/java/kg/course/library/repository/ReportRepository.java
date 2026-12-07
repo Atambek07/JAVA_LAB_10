@@ -120,6 +120,8 @@ public class ReportRepository {
      * Начисление относится к месяцу {@code accrued_on}, оплата — к месяцу {@code paid_on}
      * (штраф, начисленный в декабре и оплаченный в январе, попадает в оба года).
      * Год передаётся параметром {@code :year} — без склейки строк, SQL-инъекция невозможна.
+     * Условие — диапазон дат, а не {@code EXTRACT(YEAR …)}: так работают индексы {@code idx_fines_accrued_on}
+     * и {@code idx_fines_paid_on} из V9.
      */
     public List<FinesMonth> finesByMonth(int year) {
         return jdbcClient.sql("""
@@ -127,11 +129,11 @@ public class ReportRepository {
                         FROM (
                             SELECT CAST(EXTRACT(MONTH FROM accrued_on) AS INT) AS month, amount AS accrued, 0 AS paid
                             FROM fines
-                            WHERE EXTRACT(YEAR FROM accrued_on) = :year
+                            WHERE accrued_on >= MAKE_DATE(:year, 1, 1) AND accrued_on < MAKE_DATE(:year + 1, 1, 1)
                             UNION ALL
                             SELECT CAST(EXTRACT(MONTH FROM paid_on) AS INT), 0, amount
                             FROM fines
-                            WHERE paid_on IS NOT NULL AND EXTRACT(YEAR FROM paid_on) = :year
+                            WHERE paid_on >= MAKE_DATE(:year, 1, 1) AND paid_on < MAKE_DATE(:year + 1, 1, 1)
                         ) AS t
                         GROUP BY month
                         ORDER BY month

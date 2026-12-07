@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -53,6 +54,11 @@ public class Fine {
 
     @Column(name = "paid_on")
     private LocalDate paidOn;
+
+    /** ЛР 10: оптимистическая блокировка (V11) — одновременные изменения одной строки → 409. */
+    @Version
+    @Column(name = "version", nullable = false)
+    private Integer version;
 
     protected Fine() {
     }

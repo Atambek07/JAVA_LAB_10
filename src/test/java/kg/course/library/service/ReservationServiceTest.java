@@ -53,7 +53,7 @@ class ReservationServiceTest {
     void setUp() {
         when(books.findByIsbnForUpdate(ISBN)).thenReturn(Optional.of(book));
         when(books.findByIsbn(ISBN)).thenReturn(Optional.of(book));
-        when(readers.findById(CARD)).thenReturn(Optional.of(reader));
+        when(readers.findForUpdate(CARD)).thenReturn(Optional.of(reader));
         when(reservations.save(any(Reservation.class))).thenAnswer(call -> call.getArgument(0));
         when(reservations.saveAndFlush(any(Reservation.class))).thenAnswer(call -> call.getArgument(0));
     }
@@ -141,7 +141,7 @@ class ReservationServiceTest {
 
         assertThat(held).containsExactly(first);
         assertThat(first.getStatus()).isEqualTo(ReservationStatus.HELD);
-        assertThat(first.getHeldUntil()).isEqualTo(TODAY.plusDays(3));
+        assertThat(first.getHeldUntil()).isEqualTo(TODAY.plusDays(2));
         verify(events).publishEvent(any(ReservationHeldEvent.class));
     }
 
@@ -201,7 +201,7 @@ class ReservationServiceTest {
 
         assertThat(stale.getStatus()).isEqualTo(ReservationStatus.EXPIRED);
         assertThat(waiting.getStatus()).isEqualTo(ReservationStatus.HELD);
-        assertThat(waiting.getHeldUntil()).isEqualTo(TODAY.plusDays(3));
+        assertThat(waiting.getHeldUntil()).isEqualTo(TODAY.plusDays(2));
     }
 
     @Test

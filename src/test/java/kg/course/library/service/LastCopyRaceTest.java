@@ -55,6 +55,7 @@ class LastCopyRaceTest {
 
     @AfterEach
     void cleanUp() {
+        jdbc.update("DELETE FROM fines WHERE book_isbn LIKE '9789%'");
         jdbc.update("DELETE FROM loans WHERE book_isbn LIKE '9789%'");
         jdbc.update("DELETE FROM books WHERE isbn LIKE '9789%'");
         jdbc.update("DELETE FROM readers WHERE card_number LIKE 'R-9%'");
@@ -89,6 +90,57 @@ class LastCopyRaceTest {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    /**
+     * ЛР 10 (критика): два одновременных возврата одной просроченной выдачи (двойной клик «Возврат»).
+     * Второй получает конфликт версии или «уже возвращена» — один штраф и одна запись LOAN_RETURNED.
+     */
+    @Test
+    void twoConcurrentReturnsOfSameLoan_oneFineOneAuditEntry() throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            for (int round = 0; round < 5; round++) {
+                String isbn = "97890000001" + (10 + round);
+                String card = "R-9%04d".formatted(100 + round);
+                jdbc.update("INSERT INTO books (isbn, title, year, copies, version) VALUES (?, 'Гонка', 2020, 1, 0)", isbn);
+                jdbc.update("INSERT INTO readers (card_number, full_name, category) VALUES (?, 'A', 'STUDENT')", card);
+                Long loanId = jdbc.queryForObject("INSERT INTO loans (book_isbn, card_number, issued_on, due_on) "
+                        + "VALUES (?, ?, CURRENT_DATE - 20, CURRENT_DATE - 5) RETURNING id", Long.class, isbn, card);
+
+                CountDownLatch start = new CountDownLatch(1);
+                List<Future<Boolean>> results = List.of(
+                        pool.submit(returnLoan(loanId, start)), pool.submit(returnLoan(loanId, start)));
+                start.countDown();
+                long returned = 0;
+                for (Future<Boolean> result : results) {
+                    returned += result.get() ? 1 : 0;
+                }
+                assertThat(returned).as("раунд %d: успешных возвратов", round).isEqualTo(1);
+                assertThat(jdbc.queryForObject("SELECT count(*) FROM fines WHERE loan_id = ?", Integer.class, loanId))
+                        .isEqualTo(1);
+                assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'LOAN_RETURNED' AND entity_id = ?",
+                        Integer.class, String.valueOf(loanId))).isEqualTo(1);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private Callable<Boolean> returnLoan(long loanId, CountDownLatch start) {
+        return () -> {
+            SecurityContextHolder.getContext().setAuthentication(
+                    new TestingAuthenticationToken("librarian", null, "ROLE_LIBRARIAN"));
+            try {
+                start.await();
+                library.returnBook(loanId, LocalDate.now());
+                return true;
+            } catch (IllegalStateException | org.springframework.dao.OptimisticLockingFailureException e) {
+                return false;
+            } finally {
+                SecurityContextHolder.clearContext();
+            }
+        };
     }
 
     /** Выдача от имени библиотекаря (issueBook защищён @PreAuthorize); true — выдана, false — нет экземпляров. */

@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import java.time.LocalDate;
 import java.util.Objects;
@@ -49,6 +50,11 @@ public class Loan {
 
     @Column(name = "returned_on")
     private LocalDate returnedOn;
+
+    /** ЛР 10: оптимистическая блокировка (V11) — одновременные изменения одной строки → 409. */
+    @Version
+    @Column(name = "version", nullable = false)
+    private Integer version;
 
     /** Конструктор без параметров для JPA (protected). */
     protected Loan() {

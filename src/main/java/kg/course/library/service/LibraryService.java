@@ -174,11 +174,20 @@ public class LibraryService {
                     "Нельзя уменьшить количество экземпляров книги \"" + book.getTitle()
                             + "\" до " + copies + ": сейчас на руках " + activeLoans);
         }
+        // ЛР 10: закреплённые за очередью экземпляры тоже заняты
+        long held = reservations.heldCount(isbn);
+        if (copies < activeLoans + held) {
+            throw new BookUnavailableException(
+                    "Нельзя уменьшить количество экземпляров книги \"" + book.getTitle()
+                            + "\" до " + copies + ": на руках " + activeLoans + ", закреплено за бронями " + held);
+        }
 
         book.setTitle(title);
         book.setYear(year);
         book.setCopies(copies);
         Book saved = bookRepository.save(book);
+        // ЛР 10: добавленные экземпляры сразу уходят ожидающим в очереди, а не первому без брони
+        reservations.assignFreeCopies(saved);
         audit.record(AuditAction.BOOK_UPDATED, "BOOK", isbn.value(),
                 "Книга «" + title + "»: год " + year + ", экземпляров " + copies);
         return saved;
@@ -238,6 +247,11 @@ public class LibraryService {
         if (loanRepository.existsByBookIsbnAndReturnedOnIsNull(isbn)) {
             throw new IllegalStateException(
                     "Нельзя удалить книгу \"" + book.getTitle() + "\" (ISBN " + isbn.value() + "): есть активные выдачи");
+        }
+        // ЛР 10: брони не удаляются молча вместе с книгой — читатель ждёт её или уже получил уведомление
+        if (reservations.hasActive(isbn)) {
+            throw new IllegalStateException(
+                    "Нельзя удалить книгу \"" + book.getTitle() + "\" (ISBN " + isbn.value() + "): есть активные брони");
         }
 
         loanRepository.deleteByBookIsbn(isbn);
@@ -360,7 +374,8 @@ public class LibraryService {
         Loan loan = getLoan(id);
         // ЛР 10: блокировка строки книги — закрепление за очередью не смешивается с параллельной выдачей
         Book book = lockBook(loan.getBook().getIsbn());
-        Loan returned = loanRepository.save(loan.markReturned(date));
+        // saveAndFlush: при параллельном возврате той же выдачи конфликт версии (409) — раньше вставки штрафа
+        Loan returned = loanRepository.saveAndFlush(loan.markReturned(date));
         // ЛР 10, задание 2: возврат позже срока — штраф в той же транзакции
         var fine = fines.accrueIfLate(returned, date);
         audit.record(AuditAction.LOAN_RETURNED, "LOAN", returned.getId(),

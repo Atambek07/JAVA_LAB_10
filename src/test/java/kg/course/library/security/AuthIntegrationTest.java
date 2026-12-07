@@ -217,12 +217,15 @@ class AuthIntegrationTest {
         String username = uniqueName();
         register(username);
 
+        // ЛР 9: одинаковый X-Request-Id — иначе ответы различались бы только свойством requestId
         String wrongPassword = mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .header("X-Request-Id", "same-login-check")
                         .content(loginJson(username, "Wrong12345")))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         String unknownUser = mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .header("X-Request-Id", "same-login-check")
                         .content(loginJson("nobody-" + username, "Wrong12345")))
                 .andExpect(status().isUnauthorized())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);

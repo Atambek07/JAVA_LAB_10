@@ -73,6 +73,8 @@ class ProfilesIntegrationTest {
             assertThat(env.getActiveProfiles()).containsExactly("prod");
             assertThat(env.getProperty("spring.jpa.show-sql", Boolean.class)).isFalse();
             assertThat(env.getProperty("logging.level.kg.course.library")).isEqualTo("info");
+            // ЛР 9, задание 7: журнал в формате JSON (ECS)
+            assertThat(env.getProperty("logging.structured.format.console")).isEqualTo("ecs");
             mockMvc.perform(get("/v3/api-docs")).andExpect(status().isNotFound());
             mockMvc.perform(get("/swagger-ui/index.html")).andExpect(status().isNotFound());
         }

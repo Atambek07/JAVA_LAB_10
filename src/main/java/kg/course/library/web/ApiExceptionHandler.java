@@ -205,6 +205,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
                                                              HttpStatusCode statusCode, WebRequest request) {
+        // ЛР 9, задание 7: requestId из MDC (RequestIdFilter) — в каждый ProblemDetail, включая ответы базового класса
+        String requestId = org.slf4j.MDC.get(RequestIdFilter.MDC_KEY);
+        if (body instanceof ProblemDetail problem && requestId != null) {
+            problem.setProperty("requestId", requestId);
+        }
         if (request instanceof org.springframework.web.context.request.ServletWebRequest servlet
                 && !isApiPath(servlet.getRequest()) && servlet.getResponse() != null
                 && !servlet.getResponse().isCommitted()) {

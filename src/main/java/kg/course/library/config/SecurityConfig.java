@@ -27,8 +27,10 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.web.servlet.HandlerExceptionResolver;
+import kg.course.library.web.RequestIdFilter;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -92,7 +94,9 @@ public class SecurityConfig {
                         .accessDeniedHandler(problemAccessDeniedHandler))
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(problemAuthenticationEntryPoint)
-                        .accessDeniedHandler(problemAccessDeniedHandler));
+                        .accessDeniedHandler(problemAccessDeniedHandler))
+                // ЛР 9, задание 7: имя пользователя для строки журнала запроса
+                .addFilterAfter(RequestIdFilter.rememberUser(), AnonymousAuthenticationFilter.class);
         return http.build();
     }
 
@@ -134,7 +138,8 @@ public class SecurityConfig {
                         .permitAll())
                 .logout(logout -> logout
                         .logoutUrl("/logout")
-                        .logoutSuccessUrl("/login?logout"));
+                        .logoutSuccessUrl("/login?logout"))
+                .addFilterAfter(RequestIdFilter.rememberUser(), AnonymousAuthenticationFilter.class);
         return http.build();
     }
 

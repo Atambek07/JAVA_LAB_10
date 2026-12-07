@@ -15,7 +15,7 @@
     <artifactId>library</artifactId>
     <version>1.0-SNAPSHOT</version>
     <name>library</name>
-    <description>Лабораторная работа № 5: пагинация, спецификации, оптимистическая блокировка, тестирование</description>
+    <description>Библиотека: ЛР 9 — Docker, Compose, профили, Actuator, метрики, журналирование</description>
 
     <properties>
         <java.version>21</java.version>
@@ -137,6 +137,12 @@
             <artifactId>webjars-locator-lite</artifactId>
         </dependency>
 
+        <!-- ЛР 9, задание 5: Actuator — health (liveness/readiness), info, metrics -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
         <!-- Интеграционные тесты: JUnit 5, MockMvc, AssertJ -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -184,6 +190,14 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <!-- ЛР 9, задание 5: META-INF/build-info.properties (версия, время сборки) для /actuator/info -->
+                    <execution>
+                        <goals>
+                            <goal>build-info</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
 
             <!-- ЛР 6: тестовые (не настоящие) значения обязательных переменных окружения -->

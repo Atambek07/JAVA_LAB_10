@@ -47,6 +47,14 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # ЛР 9, задание 5: готовность приложения — проба readiness на порту управления 9091
+    # (в образе Alpine есть wget из BusyBox; при ответе не 2xx он завершается с ошибкой)
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:9091/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
 
 volumes:
   library-db-data:

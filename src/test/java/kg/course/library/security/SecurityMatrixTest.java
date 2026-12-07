@@ -123,6 +123,20 @@ class SecurityMatrixTest {
             "ADMIN,     GET,    /api/me/loans,                       403",
             "READER,    GET,    /api/me,                             200",
             "READER,    GET,    /api/me/loans,                       200",
+            // ЛР 9, задание 5: Actuator — пробы всем, остальное только ADMIN
+            "ANONYMOUS, GET,    /actuator/health/liveness,           200",
+            "ANONYMOUS, GET,    /actuator/health/readiness,          200",
+            "READER,    GET,    /actuator/health/readiness,          200",
+            "ANONYMOUS, GET,    /actuator/info,                      401",
+            "READER,    GET,    /actuator/info,                      403",
+            "LIBRARIAN, GET,    /actuator/info,                      403",
+            "ADMIN,     GET,    /actuator/info,                      200",
+            "ANONYMOUS, GET,    /actuator/metrics,                   401",
+            "LIBRARIAN, GET,    /actuator/metrics,                   403",
+            "ADMIN,     GET,    /actuator/metrics,                   200",
+            // не открытые по HTTP конечные точки не существуют даже для ADMIN
+            "ADMIN,     GET,    /actuator/env,                       404",
+            "ADMIN,     GET,    /actuator/beans,                     404",
             // остальные запросы — аутентифицированные
             "ANONYMOUS, GET,    /api/unknown,                        401",
             "READER,    GET,    /api/unknown,                        404",

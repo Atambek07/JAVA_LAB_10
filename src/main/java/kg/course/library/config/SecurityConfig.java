@@ -60,7 +60,8 @@ public class SecurityConfig {
                                                       AuthenticationEntryPoint problemAuthenticationEntryPoint,
                                                       AccessDeniedHandler problemAccessDeniedHandler) throws Exception {
         http
-                .securityMatcher("/api/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
+                // ЛР 9: /actuator/** тоже здесь — JWT и ответы 401/403 в формате ProblemDetail, без перенаправления на /login
+                .securityMatcher("/api/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/actuator/**")
                 // токен в заголовке не отправляется браузером автоматически — CSRF для API не нужен
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -81,6 +82,9 @@ public class SecurityConfig {
                         // доп. фича ЛР 5 (персоны с ИНН) — только администратор (решение пользователя)
                         .requestMatchers("/api/persons/**").hasRole(ADMIN)
                         .requestMatchers("/api/me/**").hasRole("READER")
+                        // ЛР 9, задание 5: health и пробы — всем (детали показываются только ADMIN, см. properties)
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/actuator/**").hasRole(ADMIN)
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))

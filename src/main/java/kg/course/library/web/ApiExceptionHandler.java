@@ -220,7 +220,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static boolean isApiPath(jakarta.servlet.http.HttpServletRequest request) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        return path.startsWith("/api/") || path.startsWith("/v3/api-docs");
+        // ЛР 9: ошибки Actuator (401/403) — тоже ProblemDetail, а не HTML-страница
+        return path.startsWith("/api/") || path.startsWith("/v3/api-docs") || path.startsWith("/actuator");
     }
 
     private ResponseEntity<Object> toResponse(Exception ex, HttpStatus status, String detail, WebRequest request) {

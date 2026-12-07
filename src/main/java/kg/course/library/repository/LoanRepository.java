@@ -61,6 +61,9 @@ public interface LoanRepository extends JpaRepository<Loan, Long>, JpaSpecificat
     @EntityGraph(attributePaths = {"book", "reader"})
     List<Loan> findByReturnedOnIsNullAndDueOnBeforeOrderByDueOnAsc(LocalDate date);
 
+    /** ЛР 9: число всех активных выдач (Gauge library.loans.active). */
+    long countByReturnedOnIsNull();
+
     /** Количество активных выдач книги (используется для проверки доступности экземпляров). */
     long countByBookIsbnAndReturnedOnIsNull(Isbn isbn);
 

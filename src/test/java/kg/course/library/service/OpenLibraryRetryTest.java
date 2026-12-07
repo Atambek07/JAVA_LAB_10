@@ -1,5 +1,6 @@
 package kg.course.library.service;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import kg.course.library.ExternalServiceException;
 import kg.course.library.ExternalServiceTimeoutException;
 import kg.course.library.Isbn;
@@ -53,7 +54,7 @@ class OpenLibraryRetryTest {
 
         @Bean
         OpenLibraryClient openLibraryClient() {
-            return new OpenLibraryClient(builder.build());
+            return new OpenLibraryClient(builder.build(), new SimpleMeterRegistry());
         }
     }
 

@@ -9,6 +9,7 @@ import kg.course.library.repository.BookRepository;
 import kg.course.library.repository.LoanRepository;
 import kg.course.library.repository.ReaderRepository;
 import kg.course.library.service.LoanEvent;
+import kg.course.library.service.LoanMetrics;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -55,17 +56,21 @@ public class LibraryService {
     private final LoanRepository loanRepository;
     /** ЛР 8, задание 7: события выдачи/возврата для WebSocket (рассылаются после фиксации). */
     private final ApplicationEventPublisher events;
+    /** ЛР 9, задание 6: счётчики выдач и отказов. */
+    private final LoanMetrics metrics;
 
     public LibraryService(BookRepository bookRepository,
                           AuthorRepository authorRepository,
                           ReaderRepository readerRepository,
                           LoanRepository loanRepository,
-                          ApplicationEventPublisher events) {
+                          ApplicationEventPublisher events,
+                          LoanMetrics metrics) {
         this.bookRepository = bookRepository;
         this.authorRepository = authorRepository;
         this.readerRepository = readerRepository;
         this.loanRepository = loanRepository;
         this.events = events;
+        this.metrics = metrics;
     }
 
     // ------------------------------------------------------------------
@@ -338,22 +343,26 @@ public class LibraryService {
 
         // Проверка 3: нет просроченных выдач
         if (loanRepository.existsByReaderCardNumberAndReturnedOnIsNullAndDueOnBefore(cardNumber, date)) {
+            metrics.rejected("overdue");
             throw new OverdueException("У читателя " + cardNumber + " есть просроченные выдачи на дату " + date);
         }
 
         // Проверка 4: лимит категории
         if (loanRepository.countByReaderCardNumberAndReturnedOnIsNull(cardNumber) >= reader.getCategory().maxBooks()) {
+            metrics.rejected("limit");
             throw new LimitExceededException(
                     "Превышен лимит книг на руках (" + reader.getCategory().maxBooks() + ") для читателя " + cardNumber);
         }
 
         // Проверка 5: есть свободные экземпляры
         if (loanRepository.countByBookIsbnAndReturnedOnIsNull(book.getIsbn()) >= book.getCopies()) {
+            metrics.rejected("no_copies");
             throw new BookUnavailableException("Нет свободных экземпляров книги " + book.getTitle() + " ");
         }
 
         LocalDate dueOn = reader.getCategory().dueDate(date);
         Loan loan = loanRepository.save(new Loan(book, reader, date, dueOn, null));
+        metrics.issued(reader.getCategory());
         events.publishEvent(new LoanEvent(LoanEvent.Type.ISSUED, loan.getId(),
                 book.getIsbn().value(), book.getTitle(), cardNumber));
         return loan;

@@ -1,5 +1,6 @@
 package kg.course.library.service;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import kg.course.library.config.TestAppProperties;
 import kg.course.library.Isbn;
 import kg.course.library.config.OpenLibraryConfig;
@@ -42,7 +43,7 @@ class OpenLibraryCacheTest {
 
         @Bean
         OpenLibraryClient openLibraryClient() {
-            return new OpenLibraryClient(builder.build());
+            return new OpenLibraryClient(builder.build(), new SimpleMeterRegistry());
         }
 
         @Bean

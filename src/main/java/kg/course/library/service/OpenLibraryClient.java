@@ -2,6 +2,8 @@ package kg.course.library.service;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import kg.course.library.ExternalServiceException;
 import kg.course.library.ExternalServiceTimeoutException;
 import kg.course.library.Isbn;
@@ -42,10 +44,15 @@ public class OpenLibraryClient {
     private static final Logger log = LoggerFactory.getLogger(OpenLibraryClient.class);
     private static final String COVER_URL = "https://covers.openlibrary.org/b/id/%d-L.jpg";
 
-    private final RestClient restClient;
+    /** ЛР 9, задание 6: Timer времени обращения к Open Library, тег outcome. */
+    public static final String REQUESTS_TIMER = "library.openlibrary.requests";
 
-    public OpenLibraryClient(@Qualifier("openLibraryRestClient") RestClient restClient) {
+    private final RestClient restClient;
+    private final MeterRegistry meterRegistry;
+
+    public OpenLibraryClient(@Qualifier("openLibraryRestClient") RestClient restClient, MeterRegistry meterRegistry) {
         this.restClient = restClient;
+        this.meterRegistry = meterRegistry;
     }
 
     /**
@@ -59,6 +66,23 @@ public class OpenLibraryClient {
             delayString = "${app.openlibrary.retry-delay}", multiplier = 2, maxDelay = 5000)
     public Optional<BookDetails> findByIsbn(Isbn isbn) {
         log.info("Запрос к Open Library: ISBN {}", isbn.value());
+        // ЛР 9: каждая попытка (в том числе повтор @Retryable) — отдельное измерение; из кэша — не измеряется
+        Timer.Sample sample = Timer.start(meterRegistry);
+        String outcome = "error";
+        try {
+            Optional<BookDetails> result = fetch(isbn);
+            outcome = result.isPresent() ? "success" : "not_found";
+            return result;
+        } catch (ExternalServiceTimeoutException e) {
+            outcome = "timeout";
+            throw e;
+        } finally {
+            sample.stop(Timer.builder(REQUESTS_TIMER).description("Время обращения к Open Library")
+                    .tag("outcome", outcome).register(meterRegistry));
+        }
+    }
+
+    private Optional<BookDetails> fetch(Isbn isbn) {
         try {
             OpenLibraryBook body = restClient.get()
                     .uri("/isbn/{isbn}.json", isbn.value())

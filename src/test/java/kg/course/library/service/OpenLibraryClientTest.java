@@ -1,5 +1,6 @@
 package kg.course.library.service;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import kg.course.library.ExternalServiceException;
 import kg.course.library.ExternalServiceTimeoutException;
 import kg.course.library.Isbn;
@@ -41,12 +42,13 @@ class OpenLibraryClientTest {
 
     private MockRestServiceServer server;
     private OpenLibraryClient client;
+    private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
 
     @BeforeEach
     void setUp() {
         RestClient.Builder builder = RestClient.builder().baseUrl("https://openlibrary.org");
         server = MockRestServiceServer.bindTo(builder).build();
-        client = new OpenLibraryClient(builder.build());
+        client = new OpenLibraryClient(builder.build(), registry);
     }
 
     @Test
@@ -107,5 +109,23 @@ class OpenLibraryClientTest {
         server.expect(requestTo(URL)).andRespond(withException(new ConnectException("Connection refused")));
 
         assertThatThrownBy(() -> client.findByIsbn(ISBN)).isInstanceOf(ExternalServiceException.class);
+    }
+
+    /** ЛР 9, задание 6: Timer library.openlibrary.requests — каждое обращение с тегом outcome. */
+    @Test
+    void requestsAreTimed_withOutcomeTag() {
+        server.expect(requestTo(URL)).andRespond(withSuccess(BODY, MediaType.APPLICATION_JSON));
+        server.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.NOT_FOUND));
+        server.expect(requestTo(URL)).andRespond(withException(new SocketTimeoutException("Read timed out")));
+
+        client.findByIsbn(ISBN);
+        client.findByIsbn(ISBN);
+        assertThatThrownBy(() -> client.findByIsbn(ISBN)).isInstanceOf(ExternalServiceTimeoutException.class);
+
+        for (String outcome : new String[]{"success", "not_found", "timeout"}) {
+            var timer = registry.get(OpenLibraryClient.REQUESTS_TIMER).tag("outcome", outcome).timer();
+            assertThat(timer.count()).as(outcome).isEqualTo(1);
+            assertThat(timer.totalTime(java.util.concurrent.TimeUnit.NANOSECONDS)).as(outcome).isPositive();
+        }
     }
 }

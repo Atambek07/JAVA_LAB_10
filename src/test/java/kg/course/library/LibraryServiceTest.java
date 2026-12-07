@@ -66,6 +66,8 @@ class LibraryServiceTest {
     /** ЛР 8: события выдачи/возврата для WebSocket. */
     @Mock
     private org.springframework.context.ApplicationEventPublisher events;
+    @Mock
+    private kg.course.library.service.LoanMetrics metrics;
 
     @InjectMocks
     private LibraryService service;
@@ -112,6 +114,8 @@ class LibraryServiceTest {
         assertThat(loan.getDueOn()).isEqualTo(TODAY.plusDays(14));
         assertThat(loan.isActive()).isTrue();
         verify(loanRepository, times(1)).save(any(Loan.class));
+        // ЛР 9, задание 6: выдача засчитана в метрику с категорией читателя
+        verify(metrics).issued(ReaderCategory.STUDENT);
     }
 
     @Test
@@ -156,6 +160,8 @@ class LibraryServiceTest {
                 .hasMessageContaining("просроченные");
 
         verify(loanRepository, never()).save(any());
+        verify(metrics).rejected("overdue");
+        verify(metrics, never()).issued(any());
     }
 
     @Test
@@ -175,6 +181,7 @@ class LibraryServiceTest {
                 .hasMessageContaining("лимит");
 
         verify(loanRepository, never()).save(any());
+        verify(metrics).rejected("limit");
     }
 
     @Test
@@ -195,6 +202,7 @@ class LibraryServiceTest {
                 .hasMessageContaining("свободных экземпляров");
 
         verify(loanRepository, never()).save(any());
+        verify(metrics).rejected("no_copies");
     }
 
     // ------------------------------------------------------------------

@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -16,12 +18,14 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.util.List;
 
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -50,6 +54,8 @@ class OperationsIntegrationTest {
 
     @Autowired
     MockMvc mockMvc;
+    @Autowired
+    JdbcTemplate jdbc;
 
     @MockitoBean
     OpenLibraryHealthIndicator openLibraryHealth;
@@ -137,5 +143,46 @@ class OperationsIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.detail", not("")));
+    }
+
+    // ------------------------------------------------------------------
+    // Задание 6: метрики выдач в /actuator/metrics/{name}
+    // ------------------------------------------------------------------
+
+    @Test
+    void loanMetrics_visibleInActuator() throws Exception {
+        long lastLoanId = jdbc.queryForObject("SELECT coalesce(max(id), 0) FROM loans", Long.class);
+        try {
+            // TEACHER: выдача проходит → library.loans.issued{category=TEACHER}
+            mockMvc.perform(post("/api/loans").with(as("LIBRARIAN")).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"cardNumber\":\"R-00003\",\"isbn\":\"9785446111012\"}"))
+                    .andExpect(status().isCreated());
+            // GUEST: лимит 1 книга — вторая выдача точно получает отказ «limit»
+            for (String isbn : new String[]{"9785446109149", "9785446111012"}) {
+                mockMvc.perform(post("/api/loans").with(as("LIBRARIAN")).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cardNumber\":\"R-00002\",\"isbn\":\"" + isbn + "\"}"));
+            }
+
+            mockMvc.perform(get("/actuator/metrics/library.loans.issued").param("tag", "category:TEACHER").with(as("ADMIN")))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.name").value("library.loans.issued"))
+                    .andExpect(jsonPath("$.measurements[0].statistic").value("COUNT"))
+                    .andExpect(jsonPath("$.measurements[0].value", greaterThanOrEqualTo(1.0)));
+            // без фильтра видны все значения тега category
+            mockMvc.perform(get("/actuator/metrics/library.loans.issued").with(as("ADMIN")))
+                    .andExpect(jsonPath("$.availableTags[0].tag").value("category"))
+                    .andExpect(jsonPath("$.availableTags[0].values.length()").value(3));
+            mockMvc.perform(get("/actuator/metrics/library.loans.rejected").param("tag", "reason:limit").with(as("ADMIN")))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.measurements[0].value", greaterThanOrEqualTo(1.0)));
+
+            Long active = jdbc.queryForObject("SELECT count(*) FROM loans WHERE returned_on IS NULL", Long.class);
+            mockMvc.perform(get("/actuator/metrics/library.loans.active").with(as("ADMIN")))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.measurements[0].statistic").value("VALUE"))
+                    .andExpect(jsonPath("$.measurements[0].value").value(active.doubleValue()));
+        } finally {
+            jdbc.update("DELETE FROM loans WHERE id > ?", lastLoanId);
+        }
     }
 }

@@ -1,6 +1,7 @@
 package kg.course.library.web;
 
 import kg.course.library.entity.Isbn;
+import kg.course.library.service.FineService;
 import kg.course.library.service.LibraryException;
 import kg.course.library.service.LibraryService;
 import kg.course.library.entity.Loan;
@@ -32,10 +33,12 @@ public class LoansPageController {
     }
 
     private final LibraryService library;
+    private final FineService fines;
     private final Clock clock;
 
-    public LoansPageController(LibraryService library, Clock clock) {
+    public LoansPageController(LibraryService library, FineService fines, Clock clock) {
         this.library = library;
+        this.fines = fines;
         this.clock = clock;
     }
 
@@ -77,7 +80,21 @@ public class LoansPageController {
         return TABLE;
     }
 
+    /** ЛР 10, задание 2: библиотекарь отмечает оплату штрафа; обновляется таблица. */
+    @PostMapping("/loans/fines/{id}/pay")
+    public String payFine(@PathVariable long id, Model model) {
+        try {
+            var fine = fines.pay(id, LocalDate.now(clock));
+            model.addAttribute("notice", "Штраф №" + fine.getId() + " (" + fine.getAmount() + " сом) оплачен");
+        } catch (LibraryException | IllegalStateException | IllegalArgumentException e) {
+            model.addAttribute("error", e.getMessage());
+        }
+        addRows(model);
+        return TABLE;
+    }
+
     private void addRows(Model model) {
+        model.addAttribute("unpaidFines", fines.search(null, true));
         LocalDate today = LocalDate.now(clock);
         List<LoanRow> rows = library.allActiveLoans().stream()
                 .map(loan -> new LoanRow(loan, loan.isOverdue(today)))

@@ -9,6 +9,7 @@ import kg.course.library.service.LimitExceededException;
 import kg.course.library.service.NotFoundException;
 import kg.course.library.service.OverdueException;
 import kg.course.library.service.ReservationException;
+import kg.course.library.service.UnpaidFinesException;
 import kg.course.library.service.UnsupportedFileTypeException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -117,7 +118,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     /** Конфликт бизнес-правил (нет экземпляров, превышен лимит, просрочка, ЛР 10: брони) — 409 Conflict. */
     @ExceptionHandler({BookUnavailableException.class, LimitExceededException.class, OverdueException.class,
-            ReservationException.class})
+            ReservationException.class, UnpaidFinesException.class})
     public ResponseEntity<Object> handleConflict(LibraryException ex, WebRequest request) {
         return toResponse(ex, HttpStatus.CONFLICT, ex.getMessage(), request);
     }

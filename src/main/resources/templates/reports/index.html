@@ -28,6 +28,20 @@
             <td th:text="${e.value}">1</td></tr></tbody>
     </table>
 
+    <!--/* ЛР 10, задание 2: штрафы по месяцам */-->
+    <h2 th:text="'Штрафы за ' + ${fines.year} + ' год'">Штрафы</h2>
+    <form method="get" th:action="@{/reports}" class="form-row">
+        <label>Год <input type="number" name="year" min="2000" max="2100" th:value="${fines.year}"></label>
+        <button type="submit" class="button small">Показать</button>
+    </form>
+    <table>
+        <thead><tr><th>Месяц</th><th>Начислено, сом</th><th>Оплачено, сом</th></tr></thead>
+        <tbody>
+        <tr th:each="m : ${fines.months}"><td th:text="${m.month}">1</td><td th:text="${m.accrued}">0.00</td><td th:text="${m.paid}">0.00</td></tr>
+        <tr><th>Итого</th><th th:text="${fines.totalAccrued}">0.00</th><th th:text="${fines.totalPaid}">0.00</th></tr>
+        </tbody>
+    </table>
+
     <h2>Отчёты о просрочках (CSV)</h2>
     <p th:if="${files.isEmpty()}" class="hint">Файлов пока нет — отчёт формируется ежедневно по расписанию.</p>
     <ul th:unless="${files.isEmpty()}">

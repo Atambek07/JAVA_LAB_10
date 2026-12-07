@@ -73,6 +73,8 @@ class LibraryServiceTest {
     private kg.course.library.service.LoanMetrics metrics;
     @Mock
     private ReservationService reservations;
+    @Mock
+    private FineService fines;
 
     @InjectMocks
     private LibraryService service;
@@ -167,6 +169,26 @@ class LibraryServiceTest {
         verify(loanRepository, never()).save(any());
         verify(metrics).rejected("overdue");
         verify(metrics, never()).issued(any());
+    }
+
+    /** ЛР 10, задание 2 — шестое правило: неоплаченный штраф → 409, выдачи нет. */
+    @Test
+    void issueBook_unpaidFines_throwsUnpaidFinesExceptionAndNeverSaves() {
+        Reader reader = student();
+        Book book = book("978-0-13-468599-1", 2);
+
+        when(readerRepository.findById("R-00001")).thenReturn(Optional.of(reader));
+        when(bookRepository.findByIsbnForUpdate(book.getIsbn())).thenReturn(Optional.of(book));
+        when(loanRepository.existsByReaderCardNumberAndReturnedOnIsNullAndDueOnBefore("R-00001", TODAY))
+                .thenReturn(false);
+        when(fines.hasUnpaid("R-00001")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.issueBook("R-00001", book.getIsbn(), TODAY))
+                .isInstanceOf(UnpaidFinesException.class)
+                .hasMessageContaining("штраф");
+
+        verify(loanRepository, never()).save(any());
+        verify(metrics).rejected("unpaid_fines");
     }
 
     @Test

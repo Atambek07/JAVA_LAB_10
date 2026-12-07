@@ -26,6 +26,24 @@
         </tbody>
     </table>
 
+    <!--/* ЛР 10, задание 2: штрафы за просрочку */-->
+    <h2>Мои штрафы</h2>
+    <p th:if="${fines.isEmpty()}" class="hint">Штрафов нет.</p>
+    <div th:if="${finesDue.signum() > 0}" class="alert error"
+         th:text="'К оплате: ' + ${finesDue} + ' сом. Пока штраф не оплачен, новые книги не выдаются.'">К оплате</div>
+    <table th:unless="${fines.isEmpty()}">
+        <thead><tr><th>Книга</th><th>Дней просрочки</th><th>Сумма, сом</th><th>Начислен</th><th>Оплата</th></tr></thead>
+        <tbody>
+        <tr th:each="f : ${fines}">
+            <td th:text="${f.bookTitle}">Книга</td>
+            <td th:text="${f.daysOverdue}">3</td>
+            <td th:text="${f.amount}">15.00</td>
+            <td th:text="${f.accruedOn}">2026-01-01</td>
+            <td th:text="${f.paid} ? 'оплачен ' + ${f.paidOn} : 'не оплачен'">не оплачен</td>
+        </tr>
+        </tbody>
+    </table>
+
     <!--/* ЛР 10, задание 1: брони читателя */-->
     <h2>Мои брони</h2>
     <p th:if="${reservations.isEmpty()}" class="hint">Броней нет. Забронировать книгу без свободных экземпляров можно на её карточке.</p>

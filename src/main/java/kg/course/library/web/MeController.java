@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import kg.course.library.entity.Isbn;
+import kg.course.library.service.FineService;
 import kg.course.library.service.LibraryService;
 import kg.course.library.service.ReservationService;
 import org.springframework.http.HttpStatus;
@@ -36,11 +37,13 @@ public class MeController {
 
     private final LibraryService library;
     private final ReservationService reservations;
+    private final FineService fines;
     private final Clock clock;
 
-    public MeController(LibraryService library, ReservationService reservations, Clock clock) {
+    public MeController(LibraryService library, ReservationService reservations, FineService fines, Clock clock) {
         this.library = library;
         this.reservations = reservations;
+        this.fines = fines;
         this.clock = clock;
     }
 
@@ -57,6 +60,12 @@ public class MeController {
         return library.loansOfReader(cardNumber(jwt)).stream()
                 .map(loan -> LoanResponse.from(loan, today))
                 .toList();
+    }
+
+    @GetMapping("/fines")
+    @Operation(summary = "Штрафы текущего читателя (ЛР 10)")
+    public List<FineResponse> myFines(@AuthenticationPrincipal Jwt jwt) {
+        return fines.finesOf(cardNumber(jwt)).stream().map(FineResponse::from).toList();
     }
 
     @GetMapping("/reservations")

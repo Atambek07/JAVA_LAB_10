@@ -93,4 +93,11 @@ public class ReportController {
     public SortedSet<String> allAuthors() {
         return reports.allAuthors();
     }
+
+    /** ЛР 10, задание 2: начислено и оплачено штрафов по месяцам года. */
+    @GetMapping("/fines")
+    @Operation(summary = "Штрафы по месяцам", description = "year — год (2000–2100); 12 месяцев и итоги")
+    public ReportService.FinesReport fines(@RequestParam int year) {
+        return reports.finesReport(year);
+    }
 }

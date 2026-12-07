@@ -37,14 +37,15 @@ import java.util.Set;
  * (Spring Data JPA).
  * <p>
  * Методы, изменяющие данные, помечены {@code @Transactional}; методы чтения —
- * {@code @Transactional(readOnly = true)}. Пять проверок при выдаче книги
+ * {@code @Transactional(readOnly = true)}. Шесть проверок при выдаче книги
  * сохраняются в порядке лабораторной работы № 2:
  * <ol>
  *   <li>читатель существует;</li>
  *   <li>книга существует;</li>
  *   <li>нет просроченных выдач;</li>
  *   <li>лимит категории не превышен;</li>
- *   <li>есть свободные экземпляры.</li>
+ *   <li>есть свободные экземпляры (ЛР 10: без закреплённых за очередью броней);</li>
+ *   <li>ЛР 10: нет неоплаченных штрафов (проверяется сразу после просрочки).</li>
  * </ol>
  * </p>
  */
@@ -64,6 +65,8 @@ public class LibraryService {
     private final LoanMetrics metrics;
     /** ЛР 10, задание 1: очередь броней и закрепления. */
     private final ReservationService reservations;
+    /** ЛР 10, задание 2: штрафы за просрочку. */
+    private final FineService fines;
 
     public LibraryService(BookRepository bookRepository,
                           AuthorRepository authorRepository,
@@ -71,7 +74,8 @@ public class LibraryService {
                           LoanRepository loanRepository,
                           ApplicationEventPublisher events,
                           LoanMetrics metrics,
-                          ReservationService reservations) {
+                          ReservationService reservations,
+                          FineService fines) {
         this.bookRepository = bookRepository;
         this.authorRepository = authorRepository;
         this.readerRepository = readerRepository;
@@ -79,6 +83,7 @@ public class LibraryService {
         this.events = events;
         this.metrics = metrics;
         this.reservations = reservations;
+        this.fines = fines;
     }
 
     // ------------------------------------------------------------------
@@ -300,7 +305,7 @@ public class LibraryService {
         return loanRepository.findByReturnedOnIsNullOrderByDueOnAscIdAsc();
     }
 
-    /** Выдача книги читателю (пять проверок, одна транзакция). */
+    /** Выдача книги читателю (шесть проверок, одна транзакция). */
     @PreAuthorize(STAFF)
     @Transactional
     public Loan issueBook(String cardNumber, Isbn isbn, LocalDate date) {
@@ -344,6 +349,8 @@ public class LibraryService {
         // ЛР 10: блокировка строки книги — закрепление за очередью не смешивается с параллельной выдачей
         Book book = lockBook(loan.getBook().getIsbn());
         Loan returned = loanRepository.save(loan.markReturned(date));
+        // ЛР 10, задание 2: возврат позже срока — штраф в той же транзакции
+        fines.accrueIfLate(returned, date);
         // задание 1: освободившийся экземпляр — первому в очереди броней
         reservations.assignFreeCopies(book, date);
         events.publishEvent(new LoanEvent(LoanEvent.Type.RETURNED, returned.getId(),
@@ -352,7 +359,7 @@ public class LibraryService {
     }
 
     // ------------------------------------------------------------------
-    // Внутренняя логика: пять проверок
+    // Внутренняя логика: шесть проверок
     // ------------------------------------------------------------------
 
     /**
@@ -366,6 +373,14 @@ public class LibraryService {
         if (loanRepository.existsByReaderCardNumberAndReturnedOnIsNullAndDueOnBefore(cardNumber, date)) {
             metrics.rejected("overdue");
             throw new OverdueException("У читателя " + cardNumber + " есть просроченные выдачи на дату " + date);
+        }
+
+        // ЛР 10, задание 2 — шестое правило: неоплаченные штрафы (проверяется сразу после просрочки:
+        // оба правила о долгах читателя, сообщение о них важнее, чем о лимите или экземплярах)
+        if (fines.hasUnpaid(cardNumber)) {
+            metrics.rejected("unpaid_fines");
+            throw new UnpaidFinesException("У читателя " + cardNumber
+                    + " есть неоплаченные штрафы — выдача невозможна до оплаты");
         }
 
         // Проверка 4: лимит категории

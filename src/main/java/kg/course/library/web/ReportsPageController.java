@@ -28,16 +28,21 @@ public class ReportsPageController {
     private final ReportService reports;
     private final ViewCounter viewCounter;
     private final OverdueReportService overdueReports;
+    private final java.time.Clock clock;
 
     public ReportsPageController(ReportService reports, ViewCounter viewCounter,
-                                 OverdueReportService overdueReports) {
+                                 OverdueReportService overdueReports, java.time.Clock clock) {
+        this.clock = clock;
         this.reports = reports;
         this.viewCounter = viewCounter;
         this.overdueReports = overdueReports;
     }
 
     @GetMapping("/reports")
-    public String page(Model model) {
+    public String page(@org.springframework.web.bind.annotation.RequestParam(required = false) Integer year,
+                       Model model) {
+        // ЛР 10, задание 2: отчёт по штрафам за год (по умолчанию — текущий)
+        model.addAttribute("fines", reports.finesReport(year != null ? year : java.time.LocalDate.now(clock).getYear()));
         model.addAttribute("top", reports.topBooks(5));
         model.addAttribute("byCategory", reports.loansByCategory());
         model.addAttribute("views", viewCounter.snapshot());

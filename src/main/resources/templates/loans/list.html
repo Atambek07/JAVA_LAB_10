@@ -42,6 +42,26 @@
             </tr>
             </tbody>
         </table>
+
+        <!--/* ЛР 10, задание 2: неоплаченные штрафы, отметка оплаты */-->
+        <h2>Неоплаченные штрафы</h2>
+        <p th:if="${unpaidFines.isEmpty()}" class="hint">Неоплаченных штрафов нет.</p>
+        <table th:unless="${unpaidFines.isEmpty()}">
+            <thead><tr><th>№</th><th>Читатель</th><th>Книга</th><th>Дней</th><th>Сумма, сом</th><th>Начислен</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="f : ${unpaidFines}" th:id="'fine-' + ${f.id}">
+                <td th:text="${f.id}">1</td>
+                <td th:text="${f.reader.cardNumber} + ' · ' + ${f.reader.fullName}">R-00001</td>
+                <td th:text="${f.bookTitle}">Книга</td>
+                <td th:text="${f.daysOverdue}">3</td>
+                <td th:text="${f.amount}">15.00</td>
+                <td th:text="${f.accruedOn}">2026-01-01</td>
+                <td><button class="button small" th:hx-post="@{/loans/fines/{id}/pay(id=${f.id})}"
+                            hx-confirm="Отметить штраф как оплаченный?"
+                            hx-target="#loans-table" hx-swap="outerHTML">Отметить оплату</button></td>
+            </tr>
+            </tbody>
+        </table>
     </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>

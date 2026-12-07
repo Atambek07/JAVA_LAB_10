@@ -15,7 +15,7 @@ import java.util.List;
  * ЛР 9, задание 6: бизнес-метрики выдач в {@link MeterRegistry} (видны в /actuator/metrics и Prometheus).
  * <ul>
  *   <li>{@code library.loans.issued} — Counter, тег {@code category} (категория читателя);</li>
- *   <li>{@code library.loans.rejected} — Counter, тег {@code reason}: {@code overdue}, {@code limit}, {@code no_copies};</li>
+ *   <li>{@code library.loans.rejected} — Counter, тег {@code reason}: {@code overdue}, {@code limit}, {@code no_copies}, {@code unpaid_fines} (ЛР 10);</li>
  *   <li>{@code library.loans.active} — Gauge, число активных выдач (запрос к БД при каждом чтении метрики).</li>
  * </ul>
  * Счётчики всех категорий и причин регистрируются сразу с нулём — метрика есть до первой выдачи.
@@ -26,7 +26,7 @@ public class LoanMetrics {
     public static final String ISSUED = "library.loans.issued";
     public static final String REJECTED = "library.loans.rejected";
     public static final String ACTIVE = "library.loans.active";
-    public static final List<String> REJECT_REASONS = List.of("overdue", "limit", "no_copies");
+    public static final List<String> REJECT_REASONS = List.of("overdue", "limit", "no_copies", "unpaid_fines");
 
     private final MeterRegistry registry;
 

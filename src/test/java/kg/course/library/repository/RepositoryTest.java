@@ -122,13 +122,13 @@ class RepositoryTest {
         List<Map<String, Object>> history = jdbc.queryForList(
                 "SELECT version, success FROM flyway_schema_history ORDER BY installed_rank");
 
-        assertThat(history).hasSize(8);
+        assertThat(history).hasSize(9);
         assertThat(history).allSatisfy(row -> assertThat(row.get("success")).isEqualTo(true));
 
         List<String> versions = history.stream()
                 .map(row -> String.valueOf(row.get("version")))
                 .toList();
-        assertThat(versions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8");
+        assertThat(versions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9");
 
         // V5: таблица users (фича ЛР 5) переименована в persons, данные сохранены
         assertThat(jdbc.queryForObject("SELECT count(*) FROM persons", Integer.class)).isGreaterThanOrEqualTo(2);

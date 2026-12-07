@@ -114,4 +114,35 @@ public class ReportRepository {
     /** Строка результата безопасного поиска книг по названию. */
     public record BookSearchRow(String isbn, String title, int year, int copies, String authors) {
     }
+
+    /**
+     * ЛР 10, задание 2: суммы начисленных и оплаченных штрафов по месяцам года — один SQL с группировкой.
+     * Начисление относится к месяцу {@code accrued_on}, оплата — к месяцу {@code paid_on}
+     * (штраф, начисленный в декабре и оплаченный в январе, попадает в оба года).
+     * Год передаётся параметром {@code :year} — без склейки строк, SQL-инъекция невозможна.
+     */
+    public List<FinesMonth> finesByMonth(int year) {
+        return jdbcClient.sql("""
+                        SELECT month, SUM(accrued) AS accrued, SUM(paid) AS paid
+                        FROM (
+                            SELECT CAST(EXTRACT(MONTH FROM accrued_on) AS INT) AS month, amount AS accrued, 0 AS paid
+                            FROM fines
+                            WHERE EXTRACT(YEAR FROM accrued_on) = :year
+                            UNION ALL
+                            SELECT CAST(EXTRACT(MONTH FROM paid_on) AS INT), 0, amount
+                            FROM fines
+                            WHERE paid_on IS NOT NULL AND EXTRACT(YEAR FROM paid_on) = :year
+                        ) AS t
+                        GROUP BY month
+                        ORDER BY month
+                        """)
+                .param("year", year)
+                .query((rs, rowNum) -> new FinesMonth(rs.getInt("month"),
+                        rs.getBigDecimal("accrued").setScale(2), rs.getBigDecimal("paid").setScale(2)))
+                .list();
+    }
+
+    /** Строка отчёта по штрафам: месяц (1–12), начислено и оплачено, сом. */
+    public record FinesMonth(int month, java.math.BigDecimal accrued, java.math.BigDecimal paid) {
+    }
 }

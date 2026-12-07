@@ -99,4 +99,21 @@ class BookDetailsServiceTest {
         assertThat(results.get(1).error()).isEqualTo("Превышено время ожидания (1 с)");
         assertThat(elapsedMs).isLessThan(2500);                   // ждём предел (1 с), а не 3 с
     }
+
+    /** ЛР 9: requestId из MDC виден в виртуальных потоках пакетного запроса (строки журнала OpenLibraryClient). */
+    @Test
+    void batch_propagatesRequestIdToWorkerThreads() {
+        java.util.Set<String> seen = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        when(client.findByIsbn(org.mockito.ArgumentMatchers.any())).thenAnswer(call -> {
+            seen.add(String.valueOf(org.slf4j.MDC.get("requestId")));
+            return java.util.Optional.of(DETAILS);
+        });
+        org.slf4j.MDC.put("requestId", "batch-rid");
+        try {
+            service.detailsBatch(TEN_ISBNS.subList(0, 3));
+        } finally {
+            org.slf4j.MDC.remove("requestId");
+        }
+        org.assertj.core.api.Assertions.assertThat(seen).containsExactly("batch-rid");
+    }
 }

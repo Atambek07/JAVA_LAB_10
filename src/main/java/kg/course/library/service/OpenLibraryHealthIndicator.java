@@ -21,7 +21,12 @@ import org.springframework.web.client.RestClientResponseException;
 @Component
 public class OpenLibraryHealthIndicator implements HealthIndicator {
 
+    /** Результат проверки живёт 30 с: частые запросы /actuator/health не превращаются в поток запросов к Open Library. */
+    static final long CACHE_NANOS = 30_000_000_000L;
+
     private final RestClient restClient;
+    private volatile Health cached;
+    private volatile long cachedAt;
 
     public OpenLibraryHealthIndicator(@Qualifier("openLibraryRestClient") RestClient restClient) {
         this.restClient = restClient;
@@ -29,6 +34,17 @@ public class OpenLibraryHealthIndicator implements HealthIndicator {
 
     @Override
     public Health health() {
+        Health last = cached;
+        if (last != null && System.nanoTime() - cachedAt < CACHE_NANOS) {
+            return last;
+        }
+        Health fresh = check();
+        cachedAt = System.nanoTime();
+        cached = fresh;
+        return fresh;
+    }
+
+    private Health check() {
         long start = System.nanoTime();
         try {
             int status = restClient.head().uri("/").retrieve().toBodilessEntity().getStatusCode().value();

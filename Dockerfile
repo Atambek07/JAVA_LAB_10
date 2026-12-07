@@ -41,8 +41,9 @@ COPY --from=build /workspace/extracted/application/ ./
 USER spring:spring
 
 ENV SPRING_PROFILES_ACTIVE=prod \
-    APP_STORAGE_DIR=/app/storage \
-    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
+    APP_STORAGE_DIR=/app/storage
 
 EXPOSE 8080
-ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
+# exec-форма: java — PID 1 и сам получает SIGTERM (корректная остановка, задание 8).
+# Флаг памяти прямо здесь: JAVA_TOOL_OPTIONS печатал бы строку «Picked up…» мимо JSON-журнала.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "org.springframework.boot.loader.launch.JarLauncher"]

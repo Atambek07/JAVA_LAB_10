@@ -5,17 +5,20 @@ import kg.course.library.LibraryService;
 import kg.course.library.NotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Qualifier;
 import kg.course.library.config.AppProperties;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Supplier;
 
 /**
  * ЛР 7: сведения о книгах каталога из Open Library — по одной (задание 1)
@@ -57,14 +60,27 @@ public class BookDetailsService {
      */
     public List<BatchDetailsResult> detailsBatch(List<String> isbns) {
         long start = System.nanoTime();
+        // ЛР 9: MDC (requestId) не наследуется другими потоками — переносим его в каждую задачу
+        Map<String, String> mdc = MDC.getCopyOfContextMap();
         List<CompletableFuture<BatchDetailsResult>> futures = isbns.stream()
-                .map(raw -> CompletableFuture.supplyAsync(() -> detailsOf(raw), executor)
+                .map(raw -> CompletableFuture.supplyAsync(() -> withMdc(mdc, () -> detailsOf(raw)), executor)
                         .orTimeout(batchTimeout.toMillis(), TimeUnit.MILLISECONDS)
                         .exceptionally(ex -> BatchDetailsResult.failed(raw, errorText(ex))))
                 .toList();
         List<BatchDetailsResult> results = futures.stream().map(CompletableFuture::join).toList();
         log.info("Пакет {} ISBN параллельно: {} мс", isbns.size(), elapsedMillis(start));
         return results;
+    }
+
+    private static <T> T withMdc(Map<String, String> mdc, Supplier<T> task) {
+        if (mdc != null) {
+            MDC.setContextMap(mdc);
+        }
+        try {
+            return task.get();
+        } finally {
+            MDC.clear();
+        }
     }
 
     /** Задание 2: тот же пакет по очереди — только для сравнения времени с параллельной обработкой. */

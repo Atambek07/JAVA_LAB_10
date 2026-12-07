@@ -2,6 +2,9 @@
 # Первый запуск:  cp .env.example .env   # заполнить значения
 #                 docker compose up --build
 # Только БД (для mvn spring-boot:run на хосте): docker compose up -d db
+# Своё имя проекта: тома library-lab9_* не пересекаются с томами ЛР 4–8 (там проект «library»)
+name: library-lab9
+
 services:
   db:
     image: postgres:17
@@ -13,7 +16,8 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD не задан в .env}
     ports:
       # Хост-порт по умолчанию 6767 (5432 на этом компьютере занят локальным PostgreSQL)
-      - "${DB_PORT:-6767}:5432"
+      # только 127.0.0.1: БД не видна из локальной сети
+      - "127.0.0.1:${DB_PORT:-6767}:5432"
     volumes:
       - library-db-data:/var/lib/postgresql/data
     # ЛР 9, задание 2: готовность БД проверяет pg_isready
@@ -68,7 +72,8 @@ services:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
     ports:
-      - "${PROMETHEUS_PORT:-9090}:9090"
+      # только 127.0.0.1: у Prometheus нет входа, а метрики — внутренние данные
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
     depends_on:
       app:
         condition: service_healthy
@@ -86,7 +91,7 @@ services:
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
     ports:
-      - "${GRAFANA_PORT:-3000}:3000"
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
     depends_on:
       - prometheus
 

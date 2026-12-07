@@ -68,4 +68,14 @@ class OpenLibraryHealthIndicatorTest {
         assertThat(health.getStatus()).isEqualTo(Status.DOWN);
         assertThat(health.getDetails()).containsEntry("error", "ConnectException").containsKey("responseTimeMs");
     }
+
+    @Test
+    void resultIsCached_secondCallDoesNotHitOpenLibrary() {
+        server.expect(org.springframework.test.web.client.ExpectedCount.once(), requestTo("https://openlibrary.org/"))
+                .andRespond(withSuccess());
+
+        assertThat(indicator.health().getStatus()).isEqualTo(Status.UP);
+        assertThat(indicator.health().getStatus()).isEqualTo(Status.UP);
+        server.verify();
+    }
 }

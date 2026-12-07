@@ -215,6 +215,9 @@
                         <JWT_SECRET>test-only-jwt-secret-0123456789-abcdefghij</JWT_SECRET>
                         <ADMIN_USERNAME>admin</ADMIN_USERNAME>
                         <ADMIN_PASSWORD>TestAdmin123</ADMIN_PASSWORD>
+                        <!-- ЛР 9: у DB_PASSWORD больше нет значения по умолчанию; тесты подключаются
+                             к Testcontainers (@ServiceConnection/@DynamicPropertySource), значение не используется -->
+                        <DB_PASSWORD>test-only-not-used</DB_PASSWORD>
                     </environmentVariables>
                 </configuration>
             </plugin>

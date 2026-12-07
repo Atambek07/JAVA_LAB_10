@@ -270,4 +270,11 @@ class OperationsIntegrationTest {
                 .doesNotContain("VerySecret-Pass-777")
                 .doesNotContain("QuerySecret-888");
     }
+
+    /** Доп. задание: в dev (общий порт) prometheus не открыт; без токена правило порта управления не срабатывает. */
+    @Test
+    void prometheus_notExposedOnApplicationPortInDev() throws Exception {
+        mockMvc.perform(get("/actuator/prometheus")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/actuator/prometheus").with(as("ADMIN"))).andExpect(status().isNotFound());
+    }
 }

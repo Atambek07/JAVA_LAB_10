@@ -1,0 +1,9 @@
+# Панели из каталога /var/lib/grafana/dashboards загружаются при старте
+apiVersion: 1
+providers:
+  - name: library
+    folder: Библиотека
+    type: file
+    disableDeletion: true
+    options:
+      path: /var/lib/grafana/dashboards

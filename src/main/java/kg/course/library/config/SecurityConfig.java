@@ -1,6 +1,7 @@
 package kg.course.library.config;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import jakarta.servlet.ServletContext;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -29,6 +30,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 import kg.course.library.web.RequestIdFilter;
 
@@ -58,9 +60,15 @@ public class SecurityConfig {
     @Bean
     @Order(1)
     public SecurityFilterChain apiSecurityFilterChain(HttpSecurity http,
+                                                      ServletContext applicationServletContext,
                                                       JwtAuthenticationConverter jwtAuthenticationConverter,
                                                       AuthenticationEntryPoint problemAuthenticationEntryPoint,
                                                       AccessDeniedHandler problemAccessDeniedHandler) throws Exception {
+        // ЛР 9, доп. задание: запрос пришёл на отдельный порт управления (свой Tomcat и свой ServletContext).
+        // Prometheus опрашивает его без токена; на основной порт приложения правило не распространяется.
+        RequestMatcher prometheusOnManagementServer = request -> request.getServletContext() != applicationServletContext
+                && HttpMethod.GET.matches(request.getMethod())
+                && "/actuator/prometheus".equals(request.getRequestURI());
         http
                 // ЛР 9: /actuator/** тоже здесь — JWT и ответы 401/403 в формате ProblemDetail, без перенаправления на /login
                 .securityMatcher("/api/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/actuator/**")
@@ -86,6 +94,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/me/**").hasRole("READER")
                         // ЛР 9, задание 5: health и пробы — всем (детали показываются только ADMIN, см. properties)
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers(prometheusOnManagementServer).permitAll()
                         .requestMatchers("/actuator/**").hasRole(ADMIN)
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth

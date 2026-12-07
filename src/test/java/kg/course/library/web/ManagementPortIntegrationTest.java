@@ -21,7 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * и что правила Spring Security действуют и там.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "management.server.port=0")
+        properties = {"management.server.port=0",
+                "management.endpoints.web.exposure.include=health,info,metrics,prometheus"})
 class ManagementPortIntegrationTest {
 
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17");
@@ -69,5 +70,26 @@ class ManagementPortIntegrationTest {
     @Test
     void noActuatorOnApplicationPort() throws Exception {
         assertThat(get(serverPort, "/actuator/health/liveness").statusCode()).isEqualTo(404);
+    }
+
+    /** ЛР 9, доп. задание: Prometheus опрашивает порт управления без токена. */
+    @Test
+    void prometheus_openOnManagementPort() throws Exception {
+        HttpResponse<String> scrape = get(managementPort, "/actuator/prometheus");
+        assertThat(scrape.statusCode()).isEqualTo(200);
+        assertThat(scrape.body())
+                .contains("library_loans_issued_total{category=\"STUDENT\"}")
+                .contains("library_loans_rejected_total{reason=\"limit\"}")
+                .contains("library_loans_active")
+                .contains("http_server_requests_seconds_bucket");
+        // остальные конечные точки на том же порту по-прежнему только для ADMIN
+        assertThat(get(managementPort, "/actuator/info").statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void prometheus_notOpenOnApplicationPort() throws Exception {
+        // на основном порту правило «без токена» не действует: Spring Security требует ADMIN раньше,
+        // чем выясняется, что /actuator здесь вообще нет
+        assertThat(get(serverPort, "/actuator/prometheus").statusCode()).isEqualTo(401);
     }
 }

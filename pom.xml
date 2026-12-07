@@ -143,6 +143,12 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
+        <!-- ЛР 9, доп. задание: метрики в формате Prometheus (/actuator/prometheus), версия из Spring Boot -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
+
         <!-- Интеграционные тесты: JUnit 5, MockMvc, AssertJ -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

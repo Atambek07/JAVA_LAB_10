@@ -1,4 +1,4 @@
-# ЛР 9: приложение + PostgreSQL в Docker Compose.
+# ЛР 9: приложение + PostgreSQL + Prometheus + Grafana в Docker Compose.
 # Первый запуск:  cp .env.example .env   # заполнить значения
 #                 docker compose up --build
 # Только БД (для mvn spring-boot:run на хосте): docker compose up -d db
@@ -59,6 +59,39 @@ services:
       retries: 5
       start_period: 60s
 
+  # ЛР 9, доп. задание: Prometheus собирает метрики приложения каждые 15 с (monitoring/prometheus.yml)
+  # с порта управления app:9091, который на хост не публикуется
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # ЛР 9, доп. задание: Grafana с источником Prometheus и панелью «Библиотека — ЛР 9» (provisioning)
+  grafana:
+    image: grafana/grafana:12.1.1
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD не задан в .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      - prometheus
+
 volumes:
   library-db-data:
   library-storage:
+  prometheus-data:
+  grafana-data:

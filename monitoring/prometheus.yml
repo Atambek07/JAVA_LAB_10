@@ -1,0 +1,12 @@
+# ЛР 9, доп. задание: Prometheus опрашивает приложение каждые 15 секунд.
+# Конечная точка prometheus открыта только на порту управления 9091,
+# который доступен внутри сети Compose и не публикуется на хост.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: library
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["app:9091"]

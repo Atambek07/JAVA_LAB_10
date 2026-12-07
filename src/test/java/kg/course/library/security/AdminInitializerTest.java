@@ -1,7 +1,7 @@
 package kg.course.library.security;
 
 import kg.course.library.config.TestAppProperties;
-import kg.course.library.ReaderCategory;
+import kg.course.library.entity.ReaderCategory;
 import kg.course.library.entity.Reader;
 import kg.course.library.entity.Role;
 import kg.course.library.entity.User;

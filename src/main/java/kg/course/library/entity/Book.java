@@ -9,7 +9,6 @@ import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
-import kg.course.library.Isbn;
 import org.springframework.data.domain.Persistable;
 
 import java.time.LocalDate;

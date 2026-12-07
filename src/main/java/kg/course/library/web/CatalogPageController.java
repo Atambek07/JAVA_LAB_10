@@ -1,7 +1,7 @@
 package kg.course.library.web;
 
-import kg.course.library.Isbn;
-import kg.course.library.LibraryService;
+import kg.course.library.entity.Isbn;
+import kg.course.library.service.LibraryService;
 import kg.course.library.entity.Author;
 import kg.course.library.entity.Book;
 import kg.course.library.service.CoverService;

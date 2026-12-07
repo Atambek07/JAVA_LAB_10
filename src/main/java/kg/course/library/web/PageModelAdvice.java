@@ -1,6 +1,6 @@
 package kg.course.library.web;
 
-import kg.course.library.LibraryService;
+import kg.course.library.service.LibraryService;
 import org.springframework.beans.factory.ObjectProvider;
 import kg.course.library.service.AuthService;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;

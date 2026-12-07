@@ -3,7 +3,7 @@ package kg.course.library.web;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import kg.course.library.LibraryService;
+import kg.course.library.service.LibraryService;
 import kg.course.library.config.OpenApiConfig;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;

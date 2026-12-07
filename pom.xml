@@ -234,8 +234,8 @@
                         <exclude>kg/course/library/web/*Request.class</exclude>
                         <exclude>kg/course/library/PageResponse.class</exclude>
                         <!-- Исключения — простые контейнеры сообщений об ошибке -->
-                        <exclude>kg/course/library/*Exception.class</exclude>
-                        <exclude>kg/course/library/LibraryException.class</exclude>
+                        <exclude>kg/course/library/service/*Exception.class</exclude>
+                        <exclude>kg/course/library/service/LibraryException.class</exclude>
                         <!-- Конфигурация -->
                         <exclude>kg/course/library/config/*</exclude>
                         <!-- Точка входа приложения -->

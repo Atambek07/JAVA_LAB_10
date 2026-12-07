@@ -1,4 +1,4 @@
-package kg.course.library;
+package kg.course.library.service;
 
 public class NotFoundException extends LibraryException {
     public NotFoundException(String message) {

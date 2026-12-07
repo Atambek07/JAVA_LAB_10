@@ -3,7 +3,7 @@ package kg.course.library.web;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
-import kg.course.library.ReaderCategory;
+import kg.course.library.entity.ReaderCategory;
 
 /**
  * Запрос на регистрацию читателя.

@@ -1,7 +1,7 @@
 package kg.course.library.repository;
 
-import kg.course.library.Isbn;
-import kg.course.library.ReaderCategory;
+import kg.course.library.entity.Isbn;
+import kg.course.library.entity.ReaderCategory;
 import kg.course.library.entity.Author;
 import kg.course.library.entity.Book;
 import kg.course.library.entity.Loan;

@@ -1,6 +1,5 @@
 package kg.course.library.service;
 
-import kg.course.library.UnsupportedFileTypeException;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;

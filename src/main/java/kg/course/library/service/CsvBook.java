@@ -1,10 +1,12 @@
-package kg.course.library;
+package kg.course.library.service;
+
+import kg.course.library.entity.Isbn;
 
 import java.time.LocalDate;
 import java.util.List;
 
-public record Book(Isbn isbn, String title, List<String> authors, int year) {
-    public Book {
+public record CsvBook(Isbn isbn, String title, List<String> authors, int year) {
+    public CsvBook {
         if (isbn == null) {
             throw new IllegalArgumentException("ISBN не задан");
         }

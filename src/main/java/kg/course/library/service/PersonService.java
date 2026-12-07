@@ -1,4 +1,4 @@
-package kg.course.library;
+package kg.course.library.service;
 
 import kg.course.library.entity.Person;
 import kg.course.library.repository.PersonRepository;

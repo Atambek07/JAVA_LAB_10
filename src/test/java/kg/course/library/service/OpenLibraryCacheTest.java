@@ -2,7 +2,7 @@ package kg.course.library.service;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import kg.course.library.config.TestAppProperties;
-import kg.course.library.Isbn;
+import kg.course.library.entity.Isbn;
 import kg.course.library.config.OpenLibraryConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

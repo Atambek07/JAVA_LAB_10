@@ -1,7 +1,6 @@
 package kg.course.library.repository;
 
-import kg.course.library.BookStat;
-import kg.course.library.ReaderCategory;
+import kg.course.library.entity.ReaderCategory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 

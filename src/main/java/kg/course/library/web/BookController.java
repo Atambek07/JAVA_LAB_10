@@ -7,9 +7,9 @@ import kg.course.library.config.OpenApiConfig;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import kg.course.library.Isbn;
-import kg.course.library.LibraryException;
-import kg.course.library.LibraryService;
+import kg.course.library.entity.Isbn;
+import kg.course.library.service.LibraryException;
+import kg.course.library.service.LibraryService;
 import kg.course.library.entity.Book;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -71,8 +71,7 @@ public class BookController {
 
         Page<Book> page = (q == null || q.isBlank())
                 ? library.findBooks(pageable)
-                : library.searchBooks(
-                        kg.course.library.repository.BookSpecifications.hasTitle(q), pageable);
+                : library.searchBooksByTitle(q, pageable);
 
         return PageResponse.from(page.map(book ->
                 BookResponse.from(book, library.availableCopies(book.getIsbn()))));
@@ -94,10 +93,7 @@ public class BookController {
             @PageableDefault(size = 10) Pageable pageable) {
         validatePageable(pageable);
 
-        Page<Book> page = library.searchBooks(
-                kg.course.library.repository.BookSpecifications.search(
-                        title, author, yearFrom, yearTo, available),
-                pageable);
+        Page<Book> page = library.searchBooks(title, author, yearFrom, yearTo, available, pageable);
 
         return PageResponse.from(page.map(book ->
                 BookResponse.from(book, library.availableCopies(book.getIsbn()))));

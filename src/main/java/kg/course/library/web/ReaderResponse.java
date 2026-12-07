@@ -1,6 +1,6 @@
 package kg.course.library.web;
 
-import kg.course.library.ReaderCategory;
+import kg.course.library.entity.ReaderCategory;
 import kg.course.library.entity.Reader;
 
 /**

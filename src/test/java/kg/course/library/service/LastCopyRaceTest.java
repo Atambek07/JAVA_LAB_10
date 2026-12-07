@@ -1,4 +1,6 @@
-package kg.course.library;
+package kg.course.library.service;
+
+import kg.course.library.entity.Isbn;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

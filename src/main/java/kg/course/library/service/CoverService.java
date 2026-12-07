@@ -1,8 +1,6 @@
 package kg.course.library.service;
 
-import kg.course.library.Isbn;
-import kg.course.library.LibraryService;
-import kg.course.library.UnsupportedFileTypeException;
+import kg.course.library.entity.Isbn;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import kg.course.library.config.AppProperties;

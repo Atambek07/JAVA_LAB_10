@@ -1,9 +1,9 @@
 package kg.course.library.web;
 
 import jakarta.validation.Valid;
-import kg.course.library.BookUnavailableException;
-import kg.course.library.Isbn;
-import kg.course.library.LibraryService;
+import kg.course.library.service.BookUnavailableException;
+import kg.course.library.entity.Isbn;
+import kg.course.library.service.LibraryService;
 import kg.course.library.entity.Author;
 import kg.course.library.entity.Book;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;

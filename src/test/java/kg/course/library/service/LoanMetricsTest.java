@@ -1,7 +1,7 @@
 package kg.course.library.service;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import kg.course.library.ReaderCategory;
+import kg.course.library.entity.ReaderCategory;
 import kg.course.library.repository.LoanRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

@@ -4,10 +4,10 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import kg.course.library.config.OpenApiConfig;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import kg.course.library.BookStat;
-import kg.course.library.ReaderCategory;
-import kg.course.library.repository.ReportRepository;
+import kg.course.library.repository.BookStat;
+import kg.course.library.entity.ReaderCategory;
 import kg.course.library.service.OverdueReportService;
+import kg.course.library.service.ReportService;
 import kg.course.library.service.ViewCounter;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -29,7 +29,7 @@ import java.util.SortedSet;
 
 /**
  * REST-контроллер отчётов. Расчёты выполняются SQL-запросами через
- * {@link ReportRepository} (Spring JDBC / {@code JdbcClient}).
+ * {@link ReportService} (Spring JDBC / {@code JdbcClient}).
  */
 @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
 @RestController
@@ -37,11 +37,11 @@ import java.util.SortedSet;
 @Tag(name = "Отчёты", description = "Статистика и отчёты по каталогу")
 public class ReportController {
 
-    private final ReportRepository reports;
+    private final ReportService reports;
     private final ViewCounter viewCounter;
     private final OverdueReportService overdueReports;
 
-    public ReportController(ReportRepository reports, ViewCounter viewCounter, OverdueReportService overdueReports) {
+    public ReportController(ReportService reports, ViewCounter viewCounter, OverdueReportService overdueReports) {
         this.reports = reports;
         this.viewCounter = viewCounter;
         this.overdueReports = overdueReports;
@@ -77,9 +77,6 @@ public class ReportController {
     @GetMapping("/top")
     @Operation(summary = "Топ книг", description = "n самых популярных книг по числу выдач; значение по умолчанию 5")
     public List<BookStat> topBooks(@RequestParam(value = "n", defaultValue = "5") int n) {
-        if (n < 1) {
-            throw new IllegalArgumentException("Параметр n должен быть не меньше 1, получено: " + n);
-        }
         return reports.topBooks(n);
     }
 

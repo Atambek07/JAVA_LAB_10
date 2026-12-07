@@ -1,8 +1,8 @@
 package kg.course.library.web;
 
-import kg.course.library.Isbn;
-import kg.course.library.LibraryException;
-import kg.course.library.LibraryService;
+import kg.course.library.entity.Isbn;
+import kg.course.library.service.LibraryException;
+import kg.course.library.service.LibraryService;
 import kg.course.library.entity.Loan;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;

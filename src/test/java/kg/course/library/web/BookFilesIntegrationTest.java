@@ -1,4 +1,4 @@
-package kg.course.library;
+package kg.course.library.web;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;

@@ -1,7 +1,6 @@
 package kg.course.library.service;
 
-import kg.course.library.InvalidRefreshTokenException;
-import kg.course.library.ReaderCategory;
+import kg.course.library.entity.ReaderCategory;
 import kg.course.library.entity.Reader;
 import kg.course.library.entity.RefreshToken;
 import kg.course.library.entity.Role;

@@ -1,4 +1,7 @@
-package kg.course.library;
+package kg.course.library.service;
+
+import kg.course.library.entity.Isbn;
+import kg.course.library.entity.ReaderCategory;
 
 import kg.course.library.entity.Book;
 import kg.course.library.entity.Loan;
@@ -278,8 +281,7 @@ class LibraryServiceTest {
         when(bookRepository.findAll(any(Specification.class), eq(pageable)))
                 .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
-        var result = service.searchBooks(
-                kg.course.library.repository.BookSpecifications.hasTitle("java"), pageable);
+        var result = service.searchBooks("java", null, null, null, null, pageable);
 
         assertThat(result.getContent()).isEmpty();
         ArgumentCaptor<Specification<Book>> captor = ArgumentCaptor.forClass(Specification.class);
@@ -293,8 +295,7 @@ class LibraryServiceTest {
         when(loanRepository.findAll(any(Specification.class), eq(pageable)))
                 .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
-        var result = service.searchLoans(
-                kg.course.library.repository.LoanSpecifications.hasCardNumber("R-00001"), pageable);
+        var result = service.searchLoans("R-00001", null, null, null, LocalDate.of(2026, 12, 7), pageable);
 
         assertThat(result.getContent()).isEmpty();
         verify(loanRepository).findAll(any(Specification.class), eq(pageable));

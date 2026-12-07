@@ -1,7 +1,5 @@
 package kg.course.library.service;
 
-import kg.course.library.LibraryService;
-import kg.course.library.NotFoundException;
 import kg.course.library.entity.Loan;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

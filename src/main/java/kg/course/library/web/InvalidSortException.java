@@ -1,6 +1,6 @@
 package kg.course.library.web;
 
-import kg.course.library.LibraryException;
+import kg.course.library.service.LibraryException;
 
 import java.util.List;
 

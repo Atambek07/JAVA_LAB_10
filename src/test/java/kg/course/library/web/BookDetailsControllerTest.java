@@ -1,9 +1,9 @@
 package kg.course.library.web;
 
-import kg.course.library.ExternalServiceException;
-import kg.course.library.ExternalServiceTimeoutException;
-import kg.course.library.Isbn;
-import kg.course.library.NotFoundException;
+import kg.course.library.service.ExternalServiceException;
+import kg.course.library.service.ExternalServiceTimeoutException;
+import kg.course.library.entity.Isbn;
+import kg.course.library.service.NotFoundException;
 import kg.course.library.config.SecurityConfig;
 import kg.course.library.service.BookDetails;
 import kg.course.library.service.BookDetailsService;

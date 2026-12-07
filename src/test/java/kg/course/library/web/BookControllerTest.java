@@ -1,9 +1,9 @@
 package kg.course.library.web;
 
-import kg.course.library.BookUnavailableException;
-import kg.course.library.Isbn;
-import kg.course.library.LibraryService;
-import kg.course.library.NotFoundException;
+import kg.course.library.service.BookUnavailableException;
+import kg.course.library.entity.Isbn;
+import kg.course.library.service.LibraryService;
+import kg.course.library.service.NotFoundException;
 import kg.course.library.config.SecurityConfig;
 import kg.course.library.entity.Book;
 import org.junit.jupiter.api.BeforeEach;

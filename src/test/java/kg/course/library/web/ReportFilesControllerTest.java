@@ -1,9 +1,9 @@
 package kg.course.library.web;
 
-import kg.course.library.LibraryService;
+import kg.course.library.service.LibraryService;
 import kg.course.library.config.SecurityConfig;
 import kg.course.library.config.TestClockConfig;
-import kg.course.library.repository.ReportRepository;
+import kg.course.library.service.ReportService;
 import kg.course.library.service.OverdueReportService;
 import kg.course.library.service.ViewCounter;
 import org.junit.jupiter.api.Test;
@@ -55,7 +55,7 @@ class ReportFilesControllerTest {
     @MockitoBean
     private LibraryService library;
     @MockitoBean
-    private ReportRepository reportRepository;
+    private ReportService reports;
     @MockitoBean
     private ViewCounter viewCounter;
     @MockitoBean

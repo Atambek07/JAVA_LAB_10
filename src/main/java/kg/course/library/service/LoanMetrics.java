@@ -3,7 +3,7 @@ package kg.course.library.service;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
-import kg.course.library.ReaderCategory;
+import kg.course.library.entity.ReaderCategory;
 import kg.course.library.repository.LoanRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;

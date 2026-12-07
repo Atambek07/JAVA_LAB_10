@@ -1,10 +1,8 @@
 package kg.course.library.service;
 
 import kg.course.library.config.TestAppProperties;
-import kg.course.library.Isbn;
-import kg.course.library.LibraryService;
-import kg.course.library.NotFoundException;
-import kg.course.library.ReaderCategory;
+import kg.course.library.entity.Isbn;
+import kg.course.library.entity.ReaderCategory;
 import kg.course.library.entity.Book;
 import kg.course.library.entity.Loan;
 import kg.course.library.entity.Reader;

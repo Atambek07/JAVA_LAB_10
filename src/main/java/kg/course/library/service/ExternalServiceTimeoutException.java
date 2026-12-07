@@ -1,4 +1,4 @@
-package kg.course.library;
+package kg.course.library.service;
 
 /** ЛР 7: внешний сервис не ответил за отведённое время — 504 Gateway Timeout. */
 public class ExternalServiceTimeoutException extends RuntimeException {

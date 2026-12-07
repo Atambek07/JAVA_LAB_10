@@ -1,10 +1,7 @@
 package kg.course.library.service;
 
 import kg.course.library.config.TestAppProperties;
-import kg.course.library.ExternalServiceException;
-import kg.course.library.Isbn;
-import kg.course.library.LibraryService;
-import kg.course.library.NotFoundException;
+import kg.course.library.entity.Isbn;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 

@@ -1,4 +1,4 @@
-package kg.course.library;
+package kg.course.library.service;
 
 /** ЛР 7, задание 4: содержимое файла не PNG и не JPEG — 415 Unsupported Media Type. */
 public class UnsupportedFileTypeException extends RuntimeException {

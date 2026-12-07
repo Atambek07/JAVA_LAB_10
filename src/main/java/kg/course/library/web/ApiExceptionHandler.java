@@ -1,14 +1,14 @@
 package kg.course.library.web;
 
-import kg.course.library.BookUnavailableException;
-import kg.course.library.ExternalServiceException;
-import kg.course.library.ExternalServiceTimeoutException;
-import kg.course.library.InvalidRefreshTokenException;
-import kg.course.library.LibraryException;
-import kg.course.library.LimitExceededException;
-import kg.course.library.NotFoundException;
-import kg.course.library.OverdueException;
-import kg.course.library.UnsupportedFileTypeException;
+import kg.course.library.service.BookUnavailableException;
+import kg.course.library.service.ExternalServiceException;
+import kg.course.library.service.ExternalServiceTimeoutException;
+import kg.course.library.service.InvalidRefreshTokenException;
+import kg.course.library.service.LibraryException;
+import kg.course.library.service.LimitExceededException;
+import kg.course.library.service.NotFoundException;
+import kg.course.library.service.OverdueException;
+import kg.course.library.service.UnsupportedFileTypeException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;

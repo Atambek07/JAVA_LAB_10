@@ -1,6 +1,6 @@
 package kg.course.library.web;
 
-import kg.course.library.repository.ReportRepository;
+import kg.course.library.service.ReportService;
 import kg.course.library.service.OverdueReportService;
 import kg.course.library.service.ViewCounter;
 import org.springframework.core.io.FileSystemResource;
@@ -25,11 +25,11 @@ import java.nio.file.Path;
 @Controller
 public class ReportsPageController {
 
-    private final ReportRepository reports;
+    private final ReportService reports;
     private final ViewCounter viewCounter;
     private final OverdueReportService overdueReports;
 
-    public ReportsPageController(ReportRepository reports, ViewCounter viewCounter,
+    public ReportsPageController(ReportService reports, ViewCounter viewCounter,
                                  OverdueReportService overdueReports) {
         this.reports = reports;
         this.viewCounter = viewCounter;

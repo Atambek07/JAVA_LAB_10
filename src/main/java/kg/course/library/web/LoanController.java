@@ -6,10 +6,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import kg.course.library.Isbn;
-import kg.course.library.LibraryService;
+import kg.course.library.entity.Isbn;
+import kg.course.library.service.LibraryService;
 import kg.course.library.entity.Loan;
-import kg.course.library.repository.LoanSpecifications;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -87,8 +86,7 @@ public class LoanController {
                 ? "OVERDUE"
                 : status;
 
-        Page<Loan> page = library.searchLoans(
-                LoanSpecifications.search(cardNumber, effectiveStatus, from, to, today), pageable);
+        Page<Loan> page = library.searchLoans(cardNumber, effectiveStatus, from, to, today, pageable);
 
         return PageResponse.from(page.map(loan -> LoanResponse.from(loan, today)));
     }

@@ -1,7 +1,7 @@
 package kg.course.library.repository;
 
 import jakarta.persistence.LockModeType;
-import kg.course.library.Isbn;
+import kg.course.library.entity.Isbn;
 import kg.course.library.entity.Book;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

@@ -1,7 +1,5 @@
 package kg.course.library.entity;
 
-import kg.course.library.Isbn;
-import kg.course.library.ReaderCategory;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

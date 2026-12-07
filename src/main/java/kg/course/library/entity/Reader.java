@@ -9,7 +9,6 @@ import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
-import kg.course.library.ReaderCategory;
 import org.springframework.data.domain.Persistable;
 
 /**

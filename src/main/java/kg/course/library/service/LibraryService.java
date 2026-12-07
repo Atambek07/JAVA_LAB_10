@@ -1,4 +1,6 @@
-package kg.course.library;
+package kg.course.library.service;
+
+import kg.course.library.entity.Isbn;
 
 import kg.course.library.entity.Author;
 import kg.course.library.entity.Book;
@@ -6,6 +8,8 @@ import kg.course.library.entity.Loan;
 import kg.course.library.entity.Reader;
 import kg.course.library.repository.AuthorRepository;
 import kg.course.library.repository.BookRepository;
+import kg.course.library.repository.BookSpecifications;
+import kg.course.library.repository.LoanSpecifications;
 import kg.course.library.repository.LoanRepository;
 import kg.course.library.repository.ReaderRepository;
 import kg.course.library.service.LoanEvent;
@@ -102,8 +106,15 @@ public class LibraryService {
      * экземпляров; отсутствующие параметры не участвуют в фильтрации.
      */
     @Transactional(readOnly = true)
-    public Page<Book> searchBooks(Specification<Book> spec, Pageable pageable) {
-        return bookRepository.findAll(spec, pageable);
+    public Page<Book> searchBooks(String title, String author, Integer yearFrom, Integer yearTo,
+                                  Boolean available, Pageable pageable) {
+        return bookRepository.findAll(BookSpecifications.search(title, author, yearFrom, yearTo, available), pageable);
+    }
+
+    /** GET /api/books?q= — фрагмент названия (ЛР 10: спецификация строится в сервисе, не в контроллере). */
+    @Transactional(readOnly = true)
+    public Page<Book> searchBooksByTitle(String fragment, Pageable pageable) {
+        return bookRepository.findAll(BookSpecifications.hasTitle(fragment), pageable);
     }
 
     /**
@@ -113,15 +124,16 @@ public class LibraryService {
     @Transactional(readOnly = true)
     public Page<Book> searchCatalog(String title, String author, Pageable pageable) {
         return bookRepository.findAll(
-                Specification.where(kg.course.library.repository.BookSpecifications.hasTitle(title))
-                        .and(kg.course.library.repository.BookSpecifications.authorContains(author)),
+                Specification.where(BookSpecifications.hasTitle(title))
+                        .and(BookSpecifications.authorContains(author)),
                 pageable);
     }
 
     /** Поиск выдач по спецификации (Задание 3). */
     @Transactional(readOnly = true)
-    public Page<Loan> searchLoans(Specification<Loan> spec, Pageable pageable) {
-        return loanRepository.findAll(spec, pageable);
+    public Page<Loan> searchLoans(String cardNumber, String status, LocalDate from, LocalDate to,
+                                  LocalDate today, Pageable pageable) {
+        return loanRepository.findAll(LoanSpecifications.search(cardNumber, status, from, to, today), pageable);
     }
 
     /**

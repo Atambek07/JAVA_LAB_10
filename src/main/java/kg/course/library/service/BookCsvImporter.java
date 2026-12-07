@@ -1,4 +1,6 @@
-package kg.course.library;
+package kg.course.library.service;
+
+import kg.course.library.entity.Isbn;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -56,7 +58,7 @@ public class BookCsvImporter {
                     throw new IllegalArgumentException("количество экземпляров меньше 1");
                 }
 
-                Book book = new Book(isbn, title, authors, year);
+                CsvBook book = new CsvBook(isbn, title, authors, year);
                 imported.add(new ImportedBook(book, copies));
             } catch (IllegalArgumentException e) {
                 errors.add("Строка " + lineNum + ": " + e.getMessage());

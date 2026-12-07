@@ -1,9 +1,7 @@
 package kg.course.library.service;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import kg.course.library.ExternalServiceException;
-import kg.course.library.ExternalServiceTimeoutException;
-import kg.course.library.Isbn;
+import kg.course.library.entity.Isbn;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,4 +1,4 @@
-package kg.course.library;
+package kg.course.library.entity;
 
 import jakarta.persistence.Embeddable;
 

@@ -1,6 +1,5 @@
 package kg.course.library.service;
 
-import kg.course.library.LibraryService;
 import kg.course.library.entity.Loan;
 import kg.course.library.repository.UserRepository;
 import org.slf4j.Logger;

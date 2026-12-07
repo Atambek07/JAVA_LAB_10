@@ -1,4 +1,4 @@
-package kg.course.library;
+package kg.course.library.service;
 
 public class LimitExceededException extends LibraryException {
     public LimitExceededException(String message) {

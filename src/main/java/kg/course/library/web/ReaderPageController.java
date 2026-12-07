@@ -1,7 +1,7 @@
 package kg.course.library.web;
 
-import kg.course.library.LibraryService;
-import kg.course.library.NotFoundException;
+import kg.course.library.service.LibraryService;
+import kg.course.library.service.NotFoundException;
 import kg.course.library.service.AuthService;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;

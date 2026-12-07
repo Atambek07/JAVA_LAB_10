@@ -1,6 +1,6 @@
 package kg.course.library.repository;
 
-import kg.course.library.Isbn;
+import kg.course.library.entity.Isbn;
 import kg.course.library.entity.Loan;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

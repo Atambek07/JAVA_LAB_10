@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import kg.course.library.ReaderCategory;
+import kg.course.library.entity.ReaderCategory;
 
 /**
  * Запрос регистрации читателя (POST /api/auth/register, ЛР 6, задание 2).

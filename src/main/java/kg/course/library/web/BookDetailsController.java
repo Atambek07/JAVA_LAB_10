@@ -3,7 +3,7 @@ package kg.course.library.web;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import kg.course.library.Isbn;
+import kg.course.library.entity.Isbn;
 import kg.course.library.service.BatchDetailsResult;
 import kg.course.library.service.BookDetails;
 import kg.course.library.service.BookDetailsService;

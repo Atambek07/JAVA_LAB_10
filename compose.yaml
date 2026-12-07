@@ -2,8 +2,8 @@
 # Первый запуск:  cp .env.example .env   # заполнить значения
 #                 docker compose up --build
 # Только БД (для mvn spring-boot:run на хосте): docker compose up -d db
-# Своё имя проекта: тома library-lab9_* не пересекаются с томами ЛР 4–8 (там проект «library»)
-name: library-lab9
+# Своё имя проекта: тома library-lab10_* не пересекаются с томами прошлых лаб
+name: library-lab10
 
 services:
   db:

@@ -4,7 +4,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import org.hibernate.validator.constraints.URL;
 import org.hibernate.validator.constraints.time.DurationMax;
 import org.hibernate.validator.constraints.time.DurationMin;
@@ -36,10 +35,18 @@ public record AppProperties(
     /** ЛР 6: подпись JWT и время жизни токенов. */
     public record Jwt(
             @NotBlank(message = "задайте переменную окружения JWT_SECRET")
-            @Size(min = 32, message = "должен быть не короче 32 символов (переменная JWT_SECRET)")
             String secret,
             @NotNull @DurationMin(minutes = 1) @DurationMax(hours = 24) Duration accessTtl,
             @NotNull @DurationMin(minutes = 1) @DurationMax(days = 90) Duration refreshTtl) {
+
+        /**
+         * Длина проверяется методом, а не {@code @Size} на поле: в отчёте о неудачном старте Spring Boot
+         * печатает отклонённое значение — здесь это {@code false}, а не сам (пусть и слабый) секрет.
+         */
+        @AssertTrue(message = "JWT_SECRET должен быть не короче 32 символов")
+        public boolean isSecretLongEnough() {
+            return secret == null || secret.isBlank() || secret.length() >= 32;
+        }
 
         /** Секрет не попадает в журнал и сообщения об ошибках. */
         @Override

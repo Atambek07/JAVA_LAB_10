@@ -76,8 +76,11 @@ class AppPropertiesTest {
 
     @Test
     void shortJwtSecret_fails() {
-        runner.withPropertyValues("app.jwt.secret=short-secret").run(context ->
-                assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("не короче 32 символов"));
+        runner.withPropertyValues("app.jwt.secret=short-secret-value").run(context ->
+                assertThat(context.getStartupFailure()).rootCause()
+                        .hasMessageContaining("не короче 32 символов")
+                        // слабый секрет не печатается в сообщении об ошибке
+                        .hasMessageNotContaining("short-secret-value"));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package kg.course.library.service;
 
+import kg.course.library.config.TestAppProperties;
 import kg.course.library.Isbn;
 import kg.course.library.LibraryService;
 import kg.course.library.NotFoundException;
@@ -39,7 +40,7 @@ class OverdueReportServiceTest {
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(TODAY.atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
-        service = new OverdueReportService(library, clock, storage);
+        service = new OverdueReportService(library, clock, TestAppProperties.withStorage(storage));
     }
 
     @Test

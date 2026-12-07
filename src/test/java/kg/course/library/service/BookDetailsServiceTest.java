@@ -1,5 +1,6 @@
 package kg.course.library.service;
 
+import kg.course.library.config.TestAppProperties;
 import kg.course.library.ExternalServiceException;
 import kg.course.library.Isbn;
 import kg.course.library.LibraryService;
@@ -31,7 +32,7 @@ class BookDetailsServiceTest {
     private final LibraryService library = mock(LibraryService.class);
     private final OpenLibraryClient client = mock(OpenLibraryClient.class);
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-    private final BookDetailsService service = new BookDetailsService(library, client, executor, Duration.ofSeconds(1));
+    private final BookDetailsService service = new BookDetailsService(library, client, executor, TestAppProperties.withBatchTimeout(Duration.ofSeconds(1)));
 
     @AfterEach
     void close() {

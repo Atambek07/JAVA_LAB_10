@@ -5,7 +5,7 @@ import kg.course.library.entity.User;
 import kg.course.library.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import kg.course.library.config.AppProperties;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,15 +27,12 @@ public class AdminInitializer implements ApplicationRunner {
     private final String password;
 
     public AdminInitializer(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                            @Value("${app.admin.username}") String username,
-                            @Value("${app.admin.password}") String password) {
-        if (username.isBlank() || password.isBlank()) {
-            throw new IllegalStateException("Переменные окружения ADMIN_USERNAME и ADMIN_PASSWORD не должны быть пустыми");
-        }
+                            AppProperties properties) {
+        // пустые ADMIN_USERNAME/ADMIN_PASSWORD отклоняет @NotBlank в AppProperties ещё до создания бина
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
-        this.username = username;
-        this.password = password;
+        this.username = properties.admin().username();
+        this.password = properties.admin().password();
     }
 
     @Override

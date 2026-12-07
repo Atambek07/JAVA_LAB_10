@@ -5,7 +5,7 @@ import kg.course.library.LibraryService;
 import kg.course.library.UnsupportedFileTypeException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import kg.course.library.config.AppProperties;
 import org.springframework.http.MediaType;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.stereotype.Service;
@@ -64,10 +64,10 @@ public class CoverService {
     private final Path coversDir;
 
     public CoverService(LibraryService library, CoverThumbnailer thumbnailer,
-                        @Value("${app.storage.dir}") Path storageDir) {
+                        AppProperties properties) {
         this.library = library;
         this.thumbnailer = thumbnailer;
-        this.coversDir = storageDir.toAbsolutePath().normalize().resolve("covers");
+        this.coversDir = properties.storage().dir().toAbsolutePath().normalize().resolve("covers");
     }
 
     /** Определение типа по сигнатуре; не PNG и не JPEG — 415. */

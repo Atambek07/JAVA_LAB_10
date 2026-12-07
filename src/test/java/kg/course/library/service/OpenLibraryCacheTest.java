@@ -1,5 +1,6 @@
 package kg.course.library.service;
 
+import kg.course.library.config.TestAppProperties;
 import kg.course.library.Isbn;
 import kg.course.library.config.OpenLibraryConfig;
 import org.junit.jupiter.api.Test;
@@ -46,7 +47,7 @@ class OpenLibraryCacheTest {
 
         @Bean
         CacheManager cacheManager() {
-            return new OpenLibraryConfig().cacheManager(Duration.ofMinutes(10));
+            return new OpenLibraryConfig().cacheManager(TestAppProperties.defaults());
         }
     }
 

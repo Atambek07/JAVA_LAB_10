@@ -5,7 +5,7 @@ import kg.course.library.NotFoundException;
 import kg.course.library.entity.Loan;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import kg.course.library.config.AppProperties;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -39,10 +39,10 @@ public class OverdueReportService {
     private final Clock clock;
     private final Path reportsDir;
 
-    public OverdueReportService(LibraryService library, Clock clock, @Value("${app.storage.dir}") Path storageDir) {
+    public OverdueReportService(LibraryService library, Clock clock, AppProperties properties) {
         this.library = library;
         this.clock = clock;
-        this.reportsDir = storageDir.toAbsolutePath().normalize().resolve("reports");
+        this.reportsDir = properties.storage().dir().toAbsolutePath().normalize().resolve("reports");
     }
 
     /** Запуск по расписанию: cron из {@code app.reports.overdue-cron} (по умолчанию каждый день в 08:00). */

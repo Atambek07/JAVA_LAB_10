@@ -6,7 +6,7 @@ import kg.course.library.NotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
+import kg.course.library.config.AppProperties;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -33,11 +33,11 @@ public class BookDetailsService {
 
     public BookDetailsService(LibraryService library, OpenLibraryClient openLibrary,
                               @Qualifier("virtualThreadExecutor") ExecutorService executor,
-                              @Value("${app.openlibrary.batch-timeout}") Duration batchTimeout) {
+                              AppProperties properties) {
         this.library = library;
         this.openLibrary = openLibrary;
         this.executor = executor;
-        this.batchTimeout = batchTimeout;
+        this.batchTimeout = properties.openlibrary().batchTimeout();
     }
 
     /**

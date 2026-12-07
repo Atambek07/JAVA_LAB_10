@@ -1,7 +1,7 @@
 package kg.course.library.service;
 
 import kg.course.library.entity.User;
-import org.springframework.beans.factory.annotation.Value;
+import kg.course.library.config.AppProperties;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -27,9 +27,9 @@ public class JwtService {
     private final JwtEncoder jwtEncoder;
     private final Duration accessTtl;
 
-    public JwtService(JwtEncoder jwtEncoder, @Value("${app.jwt.access-ttl}") Duration accessTtl) {
+    public JwtService(JwtEncoder jwtEncoder, AppProperties properties) {
         this.jwtEncoder = jwtEncoder;
-        this.accessTtl = accessTtl;
+        this.accessTtl = properties.jwt().accessTtl();
     }
 
     /** Токен с утверждениями sub, roles, cardNumber (только для читателя), iat, exp. */

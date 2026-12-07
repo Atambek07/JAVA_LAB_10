@@ -3,7 +3,7 @@ package kg.course.library.config;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -41,6 +41,8 @@ import java.nio.charset.StandardCharsets;
  */
 @Configuration
 @EnableMethodSecurity
+// ЛР 9: AppProperties регистрируется здесь — срезы @WebMvcTest импортируют SecurityConfig и получают его тоже
+@EnableConfigurationProperties(AppProperties.class)
 public class SecurityConfig {
 
     private static final String LIBRARIAN = "LIBRARIAN";
@@ -153,8 +155,8 @@ public class SecurityConfig {
 
     /** Симметричный ключ HMAC SHA-256 из JWT_SECRET; короче 32 байт — приложение не стартует. */
     @Bean
-    public SecretKey jwtSecretKey(@Value("${app.jwt.secret}") String secret) {
-        byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
+    public SecretKey jwtSecretKey(AppProperties properties) {
+        byte[] bytes = properties.jwt().secret().getBytes(StandardCharsets.UTF_8);
         if (bytes.length < 32) {
             throw new IllegalStateException(
                     "Переменная окружения JWT_SECRET должна быть не короче 32 байт (сейчас " + bytes.length + ")");

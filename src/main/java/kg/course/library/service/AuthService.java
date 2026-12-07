@@ -9,7 +9,7 @@ import kg.course.library.entity.User;
 import kg.course.library.repository.ReaderRepository;
 import kg.course.library.repository.RefreshTokenRepository;
 import kg.course.library.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Value;
+import kg.course.library.config.AppProperties;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -49,14 +49,14 @@ public class AuthService {
                        PasswordEncoder passwordEncoder,
                        AuthenticationManager authenticationManager,
                        JwtService jwtService,
-                       @Value("${app.jwt.refresh-ttl}") Duration refreshTtl) {
+                       AppProperties properties) {
         this.userRepository = userRepository;
         this.readerRepository = readerRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
-        this.refreshTtl = refreshTtl;
+        this.refreshTtl = properties.jwt().refreshTtl();
     }
 
     /**

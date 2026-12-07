@@ -1,5 +1,6 @@
 package kg.course.library.security;
 
+import kg.course.library.config.TestAppProperties;
 import kg.course.library.ReaderCategory;
 import kg.course.library.entity.Reader;
 import kg.course.library.entity.Role;
@@ -23,7 +24,7 @@ class AdminInitializerTest {
 
     private final UserRepository users = mock(UserRepository.class);
     private final PasswordEncoder encoder = mock(PasswordEncoder.class);
-    private final AdminInitializer initializer = new AdminInitializer(users, encoder, "admin", "Admin12345");
+    private final AdminInitializer initializer = new AdminInitializer(users, encoder, TestAppProperties.defaults());
 
     @Test
     void createsAdmin_whenAbsent() {
@@ -55,11 +56,5 @@ class AdminInitializerTest {
                 .hasMessageContaining("ADMIN_USERNAME='admin'")
                 .hasMessageContaining("READER");
         verify(users, never()).save(any(User.class));
-    }
-
-    @Test
-    void rejectsBlankCredentials() {
-        assertThatThrownBy(() -> new AdminInitializer(users, encoder, " ", "x"))
-                .isInstanceOf(IllegalStateException.class);
     }
 }

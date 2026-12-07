@@ -1,7 +1,6 @@
 package kg.course.library.config;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
@@ -34,17 +33,16 @@ public class OpenLibraryConfig {
      * а HttpClient JDK по умолчанию их не выполняет.
      */
     @Bean
-    public RestClient openLibraryRestClient(@Value("${app.openlibrary.base-url}") String baseUrl,
-                                            @Value("${app.openlibrary.connect-timeout}") Duration connectTimeout,
-                                            @Value("${app.openlibrary.read-timeout}") Duration readTimeout) {
+    public RestClient openLibraryRestClient(AppProperties properties) {
+        AppProperties.OpenLibrary openLibrary = properties.openlibrary();
         HttpClient httpClient = HttpClient.newBuilder()
-                .connectTimeout(connectTimeout)
+                .connectTimeout(openLibrary.connectTimeout())
                 .followRedirects(HttpClient.Redirect.NORMAL)
                 .build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
-        requestFactory.setReadTimeout(readTimeout);
+        requestFactory.setReadTimeout(openLibrary.readTimeout());
         return RestClient.builder()
-                .baseUrl(baseUrl)
+                .baseUrl(openLibrary.baseUrl())
                 .requestFactory(requestFactory)
                 .build();
     }
@@ -61,7 +59,8 @@ public class OpenLibraryConfig {
 
     /** Кэш Caffeine: записи живут {@code app.openlibrary.cache-ttl} (10 минут) с момента записи. */
     @Bean
-    public CacheManager cacheManager(@Value("${app.openlibrary.cache-ttl}") Duration ttl) {
+    public CacheManager cacheManager(AppProperties properties) {
+        Duration ttl = properties.openlibrary().cacheTtl();
         CaffeineCacheManager manager = new CaffeineCacheManager(DETAILS_CACHE);
         manager.setCaffeine(Caffeine.newBuilder().expireAfterWrite(ttl).maximumSize(10_000));
         return manager;

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<!--/* ЛР 10: регистрация читателя — тот же сервис, что POST /api/auth/register */-->
+<head th:replace="~{fragments/layout :: head('Регистрация')}"></head>
+<body th:hx-headers="${csrfHeaders}">
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="narrow">
+    <h1>Регистрация читателя</h1>
+    <!--/* th:object связывает форму с RegisterForm; th:action добавляет скрытое поле _csrf */-->
+    <form th:object="${form}" th:action="@{/register}" method="post" class="form" novalidate>
+        <div class="alert error" th:if="${#fields.hasGlobalErrors()}">
+            <p th:each="e : ${#fields.globalErrors()}" th:text="${e}">Ошибка</p>
+        </div>
+        <label th:classappend="${#fields.hasErrors('fullName')} ? 'has-error'">ФИО
+            <input type="text" th:field="*{fullName}" autocomplete="name" required autofocus>
+            <span class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}">ошибка</span>
+        </label>
+        <label th:classappend="${#fields.hasErrors('category')} ? 'has-error'">Категория читателя
+            <select th:field="*{category}">
+                <option th:each="c : ${categories}" th:value="${c.value}" th:text="${c.label}">Студент</option>
+            </select>
+            <span class="field-error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}">ошибка</span>
+        </label>
+        <label th:classappend="${#fields.hasErrors('username')} ? 'has-error'">Имя пользователя
+            <input type="text" th:field="*{username}" autocomplete="username" required
+                   placeholder="латиница, цифры, . _ -">
+            <span class="field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}">ошибка</span>
+        </label>
+        <label th:classappend="${#fields.hasErrors('password')} ? 'has-error'">Пароль
+            <!--/* пароль после ошибки не возвращается в форму (th:value пустой) */-->
+            <input type="password" name="password" autocomplete="new-password" required>
+            <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">ошибка</span>
+        </label>
+        <label th:classappend="${#fields.hasErrors('confirmPassword')} ? 'has-error'">Повторите пароль
+            <input type="password" name="confirmPassword" autocomplete="new-password" required>
+            <span class="field-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}">ошибка</span>
+        </label>
+        <p class="hint">Пароль — не менее 8 символов, буквы и цифры. Номер читательского билета выдаётся автоматически.</p>
+        <button type="submit" class="button primary">Зарегистрироваться</button>
+    </form>
+    <p class="hint">Уже есть учётная запись? <a th:href="@{/login}">Войти</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

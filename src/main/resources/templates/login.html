@@ -7,18 +7,20 @@
     <h1>Вход</h1>
     <div class="alert error" th:if="${param.error}">Неверное имя пользователя или пароль</div>
     <div class="alert success" th:if="${param.logout}">Вы вышли из системы</div>
+    <!--/* ЛР 10: сообщение после регистрации (flash-атрибут, показывается один раз) */-->
+    <div class="alert success" th:if="${message}" th:text="${message}">Регистрация прошла</div>
     <!-- th:action добавляет скрытое поле _csrf автоматически -->
     <form th:action="@{/login}" method="post" class="form">
         <label>Имя пользователя
-            <input type="text" name="username" autocomplete="username" required autofocus>
+            <input type="text" name="username" th:value="${username}" autocomplete="username" required autofocus>
         </label>
         <label>Пароль
             <input type="password" name="password" autocomplete="current-password" required>
         </label>
         <button type="submit" class="button primary">Войти</button>
     </form>
-    <p class="hint">Читатель регистрируется через <code>POST /api/auth/register</code>,
-        библиотекаря создаёт администратор.</p>
+    <p class="hint">Нет учётной записи? <a th:href="@{/register}">Зарегистрироваться как читатель</a>.
+        Библиотекаря создаёт администратор.</p>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

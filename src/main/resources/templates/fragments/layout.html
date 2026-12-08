@@ -37,6 +37,7 @@
             </form>
         </th:block>
         <a sec:authorize="!isAuthenticated()" th:href="@{/login}">Войти</a>
+        <a sec:authorize="!isAuthenticated()" th:href="@{/register}">Регистрация</a>
     </div>
 </header>
 

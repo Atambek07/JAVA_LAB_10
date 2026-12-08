@@ -71,6 +71,10 @@ class WebPagesIntegrationTest {
     @AfterEach
     void removeBooks() {
         jdbc.update("DELETE FROM fines WHERE book_isbn LIKE '978990%'");
+        // ЛР 10: учётки и читатели, созданные тестами веб-регистрации
+        var cards = jdbc.queryForList("SELECT card_number FROM users WHERE username LIKE 'webreg%'", String.class);
+        jdbc.update("DELETE FROM users WHERE username LIKE 'webreg%'");
+        cards.forEach(card -> jdbc.update("DELETE FROM readers WHERE card_number = ?", card));
         jdbc.update("DELETE FROM users WHERE username = 'web-reader'");
         jdbc.update("DELETE FROM loans WHERE book_isbn LIKE '978990%'");
         jdbc.update("DELETE FROM book_authors WHERE book_isbn LIKE '978990%'");
@@ -367,6 +371,81 @@ class WebPagesIntegrationTest {
                 .andExpect(content().string(containsString("Вернуть до " + due + ": «Тестовая книга 12»")));
         mockMvc.perform(get("/books").with(LIBRARIAN))
                 .andExpect(content().string(not(containsString("Вернуть до"))));
+    }
+
+    // ------------------------------------------------------------------
+    // ЛР 10: регистрация читателя через веб
+    // ------------------------------------------------------------------
+
+    @Test
+    void register_linkOnLoginPage_formForAnonymous_redirectForLoggedIn() throws Exception {
+        mockMvc.perform(get("/login"))
+                .andExpect(content().string(allOf(containsString("href=\"/register\""),
+                        containsString("Зарегистрироваться как читатель"))));
+        mockMvc.perform(get("/register"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(containsString("Регистрация читателя"),
+                        containsString("name=\"_csrf\""), containsString("Преподаватель — 30 дней"))));
+        mockMvc.perform(get("/register").with(READER)).andExpect(redirectedUrl("/books"));
+    }
+
+    @Test
+    void register_valid_createsReaderAccount_redirectsToLoginWithCard() throws Exception {
+        var result = mockMvc.perform(post("/register").with(csrf())
+                        .param("fullName", "Веб Регистрация").param("category", "TEACHER")
+                        .param("username", "webreg1").param("password", "Secret123").param("confirmPassword", "Secret123"))
+                .andExpect(redirectedUrl("/login"))
+                .andExpect(flash().attribute("username", "webreg1"))
+                .andReturn();
+        String card = jdbc.queryForObject("SELECT card_number FROM users WHERE username = 'webreg1' AND role = 'READER'",
+                String.class);
+        assertThat(jdbc.queryForObject("SELECT category FROM readers WHERE card_number = ?", String.class, card))
+                .isEqualTo("TEACHER");
+        assertThat((String) result.getFlashMap().get("message")).contains("читательский билет " + card);
+        // пароль сохранён только как BCrypt-хеш, регистрация записана в журнал от имени нового пользователя
+        assertThat(jdbc.queryForObject("SELECT password_hash FROM users WHERE username = 'webreg1'", String.class))
+                .startsWith("$2").doesNotContain("Secret123");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'USER_CREATED' AND username = 'webreg1'",
+                Integer.class)).isEqualTo(1);
+        // сообщение показывается на странице входа, имя подставлено
+        mockMvc.perform(get("/login").flashAttr("message", "Регистрация прошла").flashAttr("username", "webreg1"))
+                .andExpect(content().string(allOf(containsString("Регистрация прошла"), containsString("value=\"webreg1\""))));
+    }
+
+    @Test
+    void register_invalid_showsErrorsUnderFields_noAccount() throws Exception {
+        mockMvc.perform(post("/register").with(csrf())
+                        .param("fullName", "").param("category", "STUDENT")
+                        .param("username", "x").param("password", "short").param("confirmPassword", "short"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(containsString("ФИО обязательно"),
+                        containsString("Имя пользователя: 3–50 символов"), containsString("Пароль: не менее 8 символов"))));
+        mockMvc.perform(post("/register").with(csrf())
+                        .param("fullName", "Веб Регистрация").param("category", "STUDENT")
+                        .param("username", "webreg2").param("password", "Secret123").param("confirmPassword", "Secret124"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(containsString("Пароли не совпадают"),
+                        containsString("value=\"webreg2\""), not(containsString("Secret12")))));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE username LIKE 'webreg%'", Integer.class)).isZero();
+    }
+
+    @Test
+    void register_takenUsername_errorUnderField_and_csrfRequired() throws Exception {
+        mockMvc.perform(post("/register").with(csrf())
+                        .param("fullName", "Первый").param("category", "GUEST")
+                        .param("username", "webreg3").param("password", "Secret123").param("confirmPassword", "Secret123"))
+                .andExpect(redirectedUrl("/login"));
+        mockMvc.perform(post("/register").with(csrf())
+                        .param("fullName", "Второй").param("category", "GUEST")
+                        .param("username", "webreg3").param("password", "Secret123").param("confirmPassword", "Secret123"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Имя пользователя webreg3 уже занято")));
+        mockMvc.perform(post("/register")
+                        .param("fullName", "Без CSRF").param("category", "GUEST")
+                        .param("username", "webreg4").param("password", "Secret123").param("confirmPassword", "Secret123"))
+                .andExpect(status().isForbidden());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE username IN ('webreg3', 'webreg4')", Integer.class))
+                .isEqualTo(1);
     }
 
     /** ЛР 10, задание 2: штраф виден читателю, библиотекарь отмечает оплату на странице выдач, отчёт по штрафам. */

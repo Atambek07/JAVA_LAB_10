@@ -133,7 +133,7 @@ public class SecurityConfig {
                 .authenticationManager(authenticationManager)
                 .requestCache(cache -> cache.requestCache(requestCache))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/error", "/error/**", "/css/**", "/js/**", "/webjars/**",
+                        .requestMatchers("/login", "/register", "/error", "/error/**", "/css/**", "/js/**", "/webjars/**",
                                 "/favicon.ico").permitAll()
                         // формы книг выше правила GET /books/{isbn}: шаблон {isbn} совпал бы и с «new»
                         .requestMatchers("/books/new", "/books/*/edit").hasAnyRole(LIBRARIAN, ADMIN)

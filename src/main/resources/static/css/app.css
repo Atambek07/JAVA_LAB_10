@@ -30,10 +30,10 @@ a { color: var(--accent); }
 
 .form { display: grid; gap: 14px; background: var(--panel); padding: 20px; border: 1px solid var(--border); border-radius: 8px; }
 .form label { display: grid; gap: 4px; font-weight: 500; }
-.form input { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+.form input, .form select { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font: inherit; }
 .form input[readonly] { background: var(--bg); color: var(--muted); }
 .field-error { color: var(--danger); font-size: .88rem; font-weight: 400; }
-.form .has-error input { border-color: var(--danger); }
+.form .has-error input, .form .has-error select { border-color: var(--danger); }
 .form-row { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
 
 .alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; border: 1px solid; }

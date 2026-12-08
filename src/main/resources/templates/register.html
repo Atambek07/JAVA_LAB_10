@@ -4,8 +4,16 @@
 <head th:replace="~{fragments/layout :: head('Регистрация')}"></head>
 <body th:hx-headers="${csrfHeaders}">
 <header th:replace="~{fragments/layout :: header}"></header>
-<main class="narrow">
+<main class="auth">
+    <aside th:replace="~{fragments/layout :: auth-side}"></aside>
+    <section class="auth-main">
+    <div class="auth-card">
+    <nav class="tabs" aria-label="Вход или регистрация">
+        <a th:href="@{/login}">Вход</a>
+        <a th:href="@{/register}" class="active" aria-current="page">Регистрация</a>
+    </nav>
     <h1>Регистрация читателя</h1>
+    <p class="lead">Номер читательского билета появится сразу после регистрации</p>
     <!--/* th:object связывает форму с RegisterForm; th:action добавляет скрытое поле _csrf */-->
     <form th:object="${form}" th:action="@{/register}" method="post" class="form" novalidate>
         <div class="alert error" th:if="${#fields.hasGlobalErrors()}">
@@ -35,10 +43,12 @@
             <input type="password" name="confirmPassword" autocomplete="new-password" required>
             <span class="field-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}">ошибка</span>
         </label>
-        <p class="hint">Пароль — не менее 8 символов, буквы и цифры. Номер читательского билета выдаётся автоматически.</p>
-        <button type="submit" class="button primary">Зарегистрироваться</button>
+        <p class="hint">Пароль — не менее 8 символов, буквы и цифры.</p>
+        <button type="submit" class="button primary block">Зарегистрироваться</button>
     </form>
-    <p class="hint">Уже есть учётная запись? <a th:href="@{/login}">Войти</a></p>
+    <p class="hint auth-alt">Уже есть учётная запись? <a th:href="@{/login}">Войти</a></p>
+    </div>
+    </section>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

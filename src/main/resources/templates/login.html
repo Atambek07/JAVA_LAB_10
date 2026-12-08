@@ -1,26 +1,37 @@
 <!DOCTYPE html>
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<!--/* ЛР 8, задание 5: своя страница входа (formLogin); ЛР 10 — общий вид с регистрацией */-->
 <head th:replace="~{fragments/layout :: head('Вход')}"></head>
 <body th:hx-headers="${csrfHeaders}">
 <header th:replace="~{fragments/layout :: header}"></header>
-<main class="narrow">
-    <h1>Вход</h1>
-    <div class="alert error" th:if="${param.error}">Неверное имя пользователя или пароль</div>
-    <div class="alert success" th:if="${param.logout}">Вы вышли из системы</div>
-    <!--/* ЛР 10: сообщение после регистрации (flash-атрибут, показывается один раз) */-->
-    <div class="alert success" th:if="${message}" th:text="${message}">Регистрация прошла</div>
-    <!-- th:action добавляет скрытое поле _csrf автоматически -->
-    <form th:action="@{/login}" method="post" class="form">
-        <label>Имя пользователя
-            <input type="text" name="username" th:value="${username}" autocomplete="username" required autofocus>
-        </label>
-        <label>Пароль
-            <input type="password" name="password" autocomplete="current-password" required>
-        </label>
-        <button type="submit" class="button primary">Войти</button>
-    </form>
-    <p class="hint">Нет учётной записи? <a th:href="@{/register}">Зарегистрироваться как читатель</a>.
-        Библиотекаря создаёт администратор.</p>
+<main class="auth">
+    <aside th:replace="~{fragments/layout :: auth-side}"></aside>
+    <section class="auth-main">
+        <div class="auth-card">
+            <nav class="tabs" aria-label="Вход или регистрация">
+                <a th:href="@{/login}" class="active" aria-current="page">Вход</a>
+                <a th:href="@{/register}">Регистрация</a>
+            </nav>
+            <h1>Вход</h1>
+            <p class="lead">Нужен для брони и «Моих книг». Каталог открыт всем</p>
+            <div class="alert error" th:if="${param.error}">Неверное имя пользователя или пароль</div>
+            <div class="alert success" th:if="${param.logout}">Вы вышли из системы</div>
+            <!--/* ЛР 10: сообщение после регистрации (flash-атрибут, показывается один раз) */-->
+            <div class="alert success" th:if="${message}" th:text="${message}">Регистрация прошла</div>
+            <!-- th:action добавляет скрытое поле _csrf автоматически -->
+            <form th:action="@{/login}" method="post" class="form">
+                <label>Имя пользователя
+                    <input type="text" name="username" th:value="${username}" autocomplete="username" required autofocus>
+                </label>
+                <label>Пароль
+                    <input type="password" name="password" autocomplete="current-password" required>
+                </label>
+                <button type="submit" class="button primary block">Войти</button>
+            </form>
+            <p class="hint auth-alt">Нет учётной записи? <a th:href="@{/register}">Зарегистрироваться как читатель</a>.
+                Библиотекаря создаёт администратор.</p>
+        </div>
+    </section>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

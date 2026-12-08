@@ -7,7 +7,10 @@
 <header th:replace="~{fragments/layout :: header}"></header>
 <main>
     <div class="toolbar">
-        <h1>Каталог</h1>
+        <div>
+            <h1>Каталог</h1>
+            <p class="lead">Ищите по названию или автору — список обновляется по мере ввода.</p>
+        </div>
         <a sec:authorize="hasAnyRole('LIBRARIAN','ADMIN')" th:href="@{/books/new}" class="button primary">Добавить книгу</a>
     </div>
 
@@ -15,10 +18,10 @@
            keyup — по методичке; input — ещё и вставка из буфера и автозаполнение (там нет keyup);
            changed не даёт повторить запрос, если значение не изменилось */-->
     <form id="search" class="search" th:action="@{/books}" method="get">
-        <input type="search" name="title" placeholder="Название" th:value="${title}"
+        <input type="search" name="title" placeholder="Название" aria-label="Название" th:value="${title}"
                th:hx-get="@{/books}" hx-trigger="keyup changed delay:300ms, input changed delay:300ms, search"
                hx-target="#books-table" hx-swap="outerHTML" hx-include="#search" hx-push-url="true">
-        <input type="search" name="author" placeholder="Автор" th:value="${author}"
+        <input type="search" name="author" placeholder="Автор" aria-label="Автор" th:value="${author}"
                th:hx-get="@{/books}" hx-trigger="keyup changed delay:300ms, input changed delay:300ms, search"
                hx-target="#books-table" hx-swap="outerHTML" hx-include="#search" hx-push-url="true">
         <button type="submit" class="button">Найти</button>
@@ -28,18 +31,28 @@
         <p th:if="${rows.isEmpty()}" class="hint">Ничего не найдено.</p>
         <table th:unless="${rows.isEmpty()}">
             <thead>
-            <tr><th>Название</th><th>Авторы</th><th>Год</th><th>Свободно</th>
+            <tr><th>Книга</th><th>Авторы</th><th class="num">Год</th><th>Свободно</th>
                 <th sec:authorize="hasAnyRole('LIBRARIAN','ADMIN')"></th></tr>
             </thead>
             <tbody>
             <!--/* цикл снаружи фрагмента: «books/list :: row» рендерится и отдельно — для одной строки r */-->
             <th:block th:each="r : ${rows}">
             <tr th:fragment="row" th:id="'book-' + ${r.book.isbn.value}">
-                <td><a th:href="@{/books/{isbn}(isbn=${r.book.isbn.value})}" th:text="${r.book.title}">Название</a>
-                    <div class="field-error" th:if="${rowError}" th:text="${rowError}">ошибка</div></td>
+                <td>
+                    <div class="book-cell">
+                        <!--/* обложка-миниатюра (ЛР 7); нет файла — остаётся «корешок»-заглушка */-->
+                        <span class="thumb"><img th:src="@{/api/books/{isbn}/cover(isbn=${r.book.isbn.value},size=small)}"
+                                                 alt="" loading="lazy" onerror="this.remove()"></span>
+                        <div>
+                            <a class="book-title" th:href="@{/books/{isbn}(isbn=${r.book.isbn.value})}" th:text="${r.book.title}">Название</a>
+                            <div class="field-error" th:if="${rowError}" th:text="${rowError}">ошибка</div>
+                        </div>
+                    </div>
+                </td>
                 <td th:text="${r.authors}">Авторы</td>
-                <td th:text="${r.book.year}">2020</td>
-                <td th:text="${r.available} + ' из ' + ${r.book.copies}">1 из 2</td>
+                <td class="num" th:text="${r.book.year}">2020</td>
+                <td><span class="badge" th:classappend="${r.available > 0} ? 'ok' : 'none'"
+                          th:text="${r.available} + ' из ' + ${r.book.copies}">1 из 2</span></td>
                 <td sec:authorize="hasAnyRole('LIBRARIAN','ADMIN')" class="actions">
                     <a th:href="@{/books/{isbn}/edit(isbn=${r.book.isbn.value})}" class="button small">Изменить</a>
                     <!--/* задание 4: удаление без перезагрузки; строка заменяется ответом сервера */-->

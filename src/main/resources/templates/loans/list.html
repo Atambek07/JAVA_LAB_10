@@ -5,7 +5,12 @@
 <body th:hx-headers="${csrfHeaders}">
 <header th:replace="~{fragments/layout :: header}"></header>
 <main>
-    <h1>Выдачи</h1>
+    <div class="page-head">
+        <div>
+            <h1>Выдачи</h1>
+            <p class="lead">Выдайте книгу по номеру билета и ISBN. Таблица обновляется у всех библиотекарей сразу.</p>
+        </div>
+    </div>
     <!--/* сюда сервер кладёт сообщение out-of-band (hx-swap-oob) вместе с новой таблицей */-->
     <div id="loan-message"></div>
 
@@ -13,7 +18,7 @@
         <div class="form-row">
             <label>Номер билета <input type="text" name="cardNumber" placeholder="R-00001" required></label>
             <label>ISBN <input type="text" name="isbn" placeholder="978-5-4461-0914-9" required></label>
-            <button type="submit" class="button primary">Выдать</button>
+            <button type="submit" class="button primary">Выдать книгу</button>
         </div>
     </form>
     <h2>Активные выдачи</h2>

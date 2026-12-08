@@ -5,8 +5,13 @@
 <body th:hx-headers="${csrfHeaders}">
 <header th:replace="~{fragments/layout :: header}"></header>
 <main>
-    <h1>Мои книги</h1>
-    <p class="hint" th:text="'Билет ' + ${reader.cardNumber} + ' · ' + ${reader.fullName}">Билет R-00001</p>
+    <div class="page-head">
+        <div>
+            <h1>Мои книги</h1>
+            <p class="lead" th:text="'Билет ' + ${reader.cardNumber} + ', ' + ${reader.fullName}">Билет R-00001</p>
+        </div>
+        <a class="button" th:href="@{/books}">Найти книгу</a>
+    </div>
     <div class="alert success" th:if="${message}" th:text="${message}">Готово</div>
     <div class="alert error" th:if="${error}" th:text="${error}">Ошибка</div>
     <p th:if="${rows.isEmpty()}" class="hint">Вы ещё не брали книги.</p>
@@ -18,9 +23,9 @@
             <td th:text="${r.loan.issuedOn}">2026-01-01</td>
             <td th:text="${r.loan.dueOn}">2026-01-15</td>
             <td>
-                <span th:if="${r.loan.returnedOn}" th:text="'возвращена ' + ${r.loan.returnedOn}">возвращена</span>
+                <span th:if="${r.loan.returnedOn}" class="badge none" th:text="'возвращена ' + ${r.loan.returnedOn}">возвращена</span>
                 <span th:if="${r.overdue}" class="badge overdue">просрочена</span>
-                <span th:if="${r.loan.returnedOn == null and !r.overdue}">на руках</span>
+                <span th:if="${r.loan.returnedOn == null and !r.overdue}" class="badge ok">на руках</span>
             </td>
         </tr>
         </tbody>
@@ -39,7 +44,8 @@
             <td th:text="${f.daysOverdue}">3</td>
             <td th:text="${f.amount}">15.00</td>
             <td th:text="${f.accruedOn}">2026-01-01</td>
-            <td th:text="${f.paid} ? 'оплачен ' + ${f.paidOn} : 'не оплачен'">не оплачен</td>
+            <td><span class="badge" th:classappend="${f.paid} ? 'ok' : 'danger'"
+                      th:text="${f.paid} ? 'оплачен ' + ${f.paidOn} : 'не оплачен'">не оплачен</span></td>
         </tr>
         </tbody>
     </table>
@@ -54,15 +60,15 @@
             <td><a th:href="@{/books/{isbn}(isbn=${r.book.isbn.value})}" th:text="${r.book.title}">Книга</a></td>
             <td th:text="${#temporals.format(r.createdAt, 'yyyy-MM-dd HH:mm')}">2026-12-07 10:00</td>
             <td th:switch="${r.status.name()}">
-                <span th:case="'WAITING'" th:text="'в очереди, место ' + ${row.position}">в очереди</span>
-                <span th:case="'HELD'" class="badge" th:text="'закреплена до ' + ${r.heldUntil}">закреплена</span>
-                <span th:case="'FULFILLED'">выдана</span>
-                <span th:case="'CANCELLED'">отменена</span>
-                <span th:case="'EXPIRED'">закрепление истекло</span>
+                <span th:case="'WAITING'" class="badge" th:text="'в очереди, место ' + ${row.position}">в очереди</span>
+                <span th:case="'HELD'" class="badge held" th:text="'закреплена до ' + ${r.heldUntil}">закреплена</span>
+                <span th:case="'FULFILLED'" class="badge ok">выдана</span>
+                <span th:case="'CANCELLED'" class="badge none">отменена</span>
+                <span th:case="'EXPIRED'" class="badge none">закрепление истекло</span>
             </td>
             <td>
                 <form th:if="${r.status.active}" method="post" th:action="@{/me/reservations/{id}/cancel(id=${r.id})}">
-                    <button type="submit">Отменить</button>
+                    <button type="submit" class="button small danger">Отменить бронь</button>
                 </form>
             </td>
         </tr>

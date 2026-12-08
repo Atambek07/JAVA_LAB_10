@@ -5,7 +5,12 @@
 <body th:hx-headers="${csrfHeaders}">
 <header th:replace="~{fragments/layout :: header}"></header>
 <main>
-    <h1>Журнал действий</h1>
+    <div class="page-head">
+        <div>
+            <h1>Журнал действий</h1>
+            <p class="lead">Кто и что изменил: книги, выдачи, штрафы, учётные записи. Новые записи сверху.</p>
+        </div>
+    </div>
     <form method="get" th:action="@{/admin/audit}" class="form">
         <div class="form-row">
             <label>Пользователь <input type="text" name="username" th:value="${username}"></label>

@@ -21,28 +21,63 @@
 
 <body>
 <header th:fragment="header" class="site-header">
-    <a class="brand" th:href="@{/books}">📚 Библиотека</a>
-    <nav class="menu">
-        <a th:href="@{/books}">Каталог</a>
-        <a sec:authorize="hasAnyRole('LIBRARIAN','ADMIN')" th:href="@{/loans}">Выдачи</a>
-        <a sec:authorize="hasAnyRole('LIBRARIAN','ADMIN')" th:href="@{/reports}">Отчёты</a>
-        <a sec:authorize="hasRole('READER')" th:href="@{/me/loans}">Мои книги</a>
-        <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/audit}">Журнал</a>
+    <a class="brand" th:href="@{/books}" aria-label="Библиотека — каталог">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Библиотека
+    </a>
+    <!--/* пункты по ролям; active — текущий раздел (currentPath из PageModelAdvice) */-->
+    <nav class="menu" aria-label="Разделы">
+        <a th:href="@{/books}" th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/books')} ? 'active'">Каталог</a>
+        <a sec:authorize="hasAnyRole('LIBRARIAN','ADMIN')" th:href="@{/loans}"
+           th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/loans')} ? 'active'">Выдачи</a>
+        <a sec:authorize="hasAnyRole('LIBRARIAN','ADMIN')" th:href="@{/reports}"
+           th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/reports')} ? 'active'">Отчёты</a>
+        <a sec:authorize="hasRole('READER')" th:href="@{/me/loans}"
+           th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/me')} ? 'active'">Мои книги</a>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/audit}"
+           th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/admin')} ? 'active'">Журнал</a>
     </nav>
     <div class="user">
         <th:block sec:authorize="isAuthenticated()">
-            <span class="username" sec:authentication="name">user</span>
+            <div class="user-chip">
+                <span class="avatar" aria-hidden="true" th:text="${#strings.substring(#authentication.name, 0, 1)}">u</span>
+                <span class="user-name">
+                    <span class="username" sec:authentication="name">user</span>
+                    <span class="user-role" sec:authorize="hasRole('ADMIN')">администратор</span>
+                    <span class="user-role" sec:authorize="hasRole('LIBRARIAN')">библиотекарь</span>
+                    <span class="user-role" sec:authorize="hasRole('READER')">читатель</span>
+                </span>
+            </div>
             <form th:action="@{/logout}" method="post" class="inline">
                 <button type="submit" class="link-button">Выйти</button>
             </form>
         </th:block>
-        <a sec:authorize="!isAuthenticated()" th:href="@{/login}">Войти</a>
-        <a sec:authorize="!isAuthenticated()" th:href="@{/register}">Регистрация</a>
+        <!--/* гость: «Войти» тихой ссылкой и одна кнопка; на страницах входа и регистрации переключатель есть в форме */-->
+        <div class="guest-actions" sec:authorize="!isAuthenticated()"
+             th:unless="${currentPath == '/login' or currentPath == '/register'}">
+            <a th:href="@{/login}" class="quiet-link">Войти</a>
+            <a th:href="@{/register}" class="button brass">Регистрация</a>
+        </div>
     </div>
 </header>
 
+<!--/* ЛР 10 (редизайн): левая панель страниц входа и регистрации — назначение системы и «полка» */-->
+<aside th:fragment="auth-side" class="auth-side">
+    <h2>Книги, выдачи и брони в одном каталоге</h2>
+    <p>Библиотека для читателей и библиотекарей: найдите книгу, встаньте в очередь, если она на руках,
+        и следите за сроками возврата.</p>
+    <ul>
+        <li>Каталог с поиском по названию и автору</li>
+        <li>Бронь с уведомлением, когда книга освободится</li>
+        <li>Сроки, штрафы и история выдач в «Моих книгах»</li>
+    </ul>
+    <div class="shelf" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+</aside>
+
 <footer th:fragment="footer" class="site-footer">
-    Лабораторные работы № 1–10 · курс Java · Spring Boot, PostgreSQL, Thymeleaf, HTMX, WebSocket, Docker
+    Библиотека — учебный проект курса Java (лабораторные работы 1–10): Spring Boot, PostgreSQL, Thymeleaf, HTMX, WebSocket, Docker
     <!-- доп. задание: контейнер всплывающих уведомлений; data-notify — подписка на личную очередь читателя -->
     <div id="toasts" aria-live="polite" sec:authorize="hasRole('READER')" data-notify="true">
         <div class="toast" role="status" th:each="t : ${dueSoon}" th:text="${t}">Вернуть до …</div>

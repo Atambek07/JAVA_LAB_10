@@ -57,6 +57,12 @@ public class PageModelAdvice {
                 .orElse(List.of());
     }
 
+    /** ЛР 10 (редизайн): путь страницы без контекста — для подсветки активного пункта меню. */
+    @ModelAttribute("currentPath")
+    public String currentPath(jakarta.servlet.http.HttpServletRequest request) {
+        return request.getRequestURI().substring(request.getContextPath().length());
+    }
+
     @ModelAttribute("csrfHeaders")
     public String csrfHeaders(CsrfToken token) {
         // в API-цепочке CSRF выключен — токена нет, атрибут просто не выводится

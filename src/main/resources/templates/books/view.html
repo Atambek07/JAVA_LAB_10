@@ -9,7 +9,7 @@
     <!--/* задание 3: flash-сообщение после сохранения формы — выводится один раз */-->
     <div class="alert success" th:if="${message}" th:text="${message}">Книга сохранена</div>
     <div class="alert error" th:if="${error}" th:text="${error}">Ошибка</div>
-    <p><a th:href="@{/books}">← Каталог</a></p>
+    <a class="back" th:href="@{/books}">← Каталог</a>
     <div class="card">
         <div>
             <!--/* уменьшенная копия обложки (ЛР 7), если её ещё нет — исходная */-->
@@ -23,7 +23,8 @@
                 <dt>Авторы</dt><dd th:text="${row.authors}">Авторы</dd>
                 <dt>Год</dt><dd th:text="${row.book.year}">2020</dd>
                 <dt>ISBN</dt><dd th:text="${row.book.isbn.value}">978…</dd>
-                <dt>Свободно</dt><dd th:text="${row.available} + ' из ' + ${row.book.copies}">1 из 2</dd>
+                <dt>Свободно</dt><dd><span class="badge" th:classappend="${row.available > 0} ? 'ok' : 'none'"
+                                           th:text="${row.available} + ' из ' + ${row.book.copies}">1 из 2</span></dd>
             </dl>
             <div class="actions" sec:authorize="hasAnyRole('LIBRARIAN','ADMIN')">
                 <a th:href="@{/books/{isbn}/edit(isbn=${row.book.isbn.value})}" class="button primary">Изменить</a>
@@ -32,10 +33,11 @@
             <div class="actions" sec:authorize="hasRole('READER')">
                 <p th:if="${myReservation != null and myReservation.status.name() == 'HELD'}" class="alert success"
                    th:text="'Книга закреплена за вами до ' + ${myReservation.heldUntil} + ' включительно'">Закреплена</p>
-                <p th:if="${myReservation != null and myReservation.status.name() == 'WAITING'}" class="hint"
+                <p th:if="${myReservation != null and myReservation.status.name() == 'WAITING'}" class="alert success"
                    th:text="'Вы в очереди на эту книгу, место ' + ${myPosition}">В очереди</p>
                 <form th:if="${canReserve}" method="post" th:action="@{/books/{isbn}/reserve(isbn=${row.book.isbn.value})}">
-                    <button type="submit" class="primary">Забронировать</button>
+                    <button type="submit" class="button primary">Забронировать</button>
+                    <p class="hint">Свободных экземпляров нет. Когда книгу вернут, её закрепят за первым в очереди на 3 дня.</p>
                 </form>
             </div>
         </div>
@@ -51,7 +53,8 @@
                 <td th:text="${st.count}">1</td>
                 <td th:text="${r.reader.cardNumber} + ' · ' + ${r.reader.fullName}">R-00001 · Читатель</td>
                 <td th:text="${#temporals.format(r.createdAt, 'yyyy-MM-dd HH:mm')}">2026-12-07 10:00</td>
-                <td th:text="${r.status.name() == 'HELD'} ? 'закреплена до ' + ${r.heldUntil} : 'ожидает'">ожидает</td>
+                <td><span class="badge" th:classappend="${r.status.name() == 'HELD'} ? 'held'"
+                          th:text="${r.status.name() == 'HELD'} ? 'закреплена до ' + ${r.heldUntil} : 'ожидает'">ожидает</span></td>
             </tr>
             </tbody>
         </table>

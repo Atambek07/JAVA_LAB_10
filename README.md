@@ -9,8 +9,8 @@
 ![Docker Compose](https://img.shields.io/badge/Docker%20Compose-ready-2496ED?logo=docker)
 ![Prometheus](https://img.shields.io/badge/Prometheus-v3.5-E6522C?logo=prometheus)
 ![Grafana](https://img.shields.io/badge/Grafana-12.1-F46800?logo=grafana)
-![Tests 381](https://img.shields.io/badge/tests-381%20passed-brightgreen)
-![Coverage 90.9%](https://img.shields.io/badge/line%20coverage-90.9%25-brightgreen)
+![Tests 385](https://img.shields.io/badge/tests-385%20passed-brightgreen)
+![Coverage 91.0%](https://img.shields.io/badge/line%20coverage-91.0%25-brightgreen)
 [![Release](https://img.shields.io/github/v/release/Atambek07/JAVA_LAB_10?label=release)](https://github.com/Atambek07/JAVA_LAB_10/releases/latest)
 
 ## Содержание
@@ -68,7 +68,7 @@ Prometheus и Grafana.
 | 1. Бронирование | Если свободных экземпляров нет, читатель бронирует книгу: `POST /api/me/reservations` или кнопка «Забронировать» на карточке. Не более 1 активной брони на книгу и 3 всего. Брони стоят в очереди по времени создания. При возврате экземпляр закрепляется за первым в очереди на 3 дня (день возврата и ещё два), выдать его другому нельзя. Читатель получает уведомление в личную очередь WebSocket. Ночная задача (01:00) снимает истёкшие закрепления и передаёт книгу следующему. Читатель может отменить бронь, библиотекарь видит очереди | `entity/Reservation.java`, `service/ReservationService.java`, `ReservationExpiryJob`, `ReservationNotifier`, `web/MeController.java`, `ReservationController.java`, `CatalogPageController.java`, `V8__reservations.sql` | `ReservationServiceTest` (16), `ReservationIntegrationTest`; демонстрация, шаг 5 |
 | 2. Штрафы | При возврате с просрочкой начисляется штраф: ставка за день (STUDENT 5, TEACHER 3, GUEST 10 сом) задана в `ReaderCategory`, в БД `numeric(10,2)`, в Java `BigDecimal`. **Шестое правило выдачи:** при неоплаченных штрафах выдача отклоняется с 409. Оплату отмечает библиотекарь: `POST /api/fines/{id}/pay`. Читатель видит штрафы на «Мои книги». Отчёт `GET /api/reports/fines?year=` строится одним SQL-запросом с `GROUP BY` по месяцам | `entity/Fine.java`, `ReaderCategory.java`, `service/FineService.java`, `LibraryService.java`, `repository/ReportRepository.java`, `web/FineController.java`, `V9__fines.sql` | `FineServiceTest` (12), `FineIntegrationTest`; демонстрация, шаг 6 |
 | 3. Журнал действий | Таблица `audit_log` (время, пользователь, действие, тип и id объекта, описание) для 7 действий. Запись идёт **в той же транзакции**, что и действие (`Propagation.MANDATORY`): откат действия откатывает и запись. Журнал доступен администратору: `GET /api/admin/audit` и страница `/admin/audit` с фильтрами по пользователю, действию и периоду и с пагинацией | `entity/AuditEntry.java`, `service/AuditService.java`, `web/AdminController.java`, `AuditPageController.java`, `templates/admin/audit.html`, `V10__audit_log.sql` | `AuditIntegrationTest` (откат пакетной выдачи — записей нет) |
-| 4. Качество | `./mvnw verify` зелёный: 381 тест, покрыто **90,9 %** строк при пороге 70 %. Сборка с `-Xlint:all` + `failOnWarning`, предупреждений нет. Пакеты строго `entity`, `repository`, `service`, `web`, `config`; контроллеры не обращаются к репозиториям. Все ошибки возвращаются в формате ProblemDetail с `requestId` | `pom.xml`, `ApiExceptionHandler.java`, `ReportService.java` | `./mvnw clean verify` |
+| 4. Качество | `./mvnw verify` зелёный: 385 тестов, покрыто **91,0 %** строк при пороге 70 %. Сборка с `-Xlint:all` + `failOnWarning`, предупреждений нет. Пакеты строго `entity`, `repository`, `service`, `web`, `config`; контроллеры не обращаются к репозиториям. Все ошибки возвращаются в формате ProblemDetail с `requestId` | `pom.xml`, `ApiExceptionHandler.java`, `ReportService.java` | `./mvnw clean verify` |
 | 5. Документация | этот README; [`docs/lab10/`](docs/lab10/) | — | раздел «Документация» |
 | 6. Демонстрация | Сценарий проверен на пустой БД после `docker compose up --build`. Скрипт `docs/lab10/demo.sh` проходит все шаги через REST, уведомление показывается в браузере | `docs/lab10/demo.sh`, `docs/lab10/LAB10_COMPLETE_GUIDE.md` (глава 9) | раздел «Сценарий проверки лабы» |
 
@@ -78,6 +78,9 @@ Prometheus и Grafana.
 - правка числа экземпляров учитывает закрепления, а новые экземпляры сразу уходят ожидающим в очереди;
 - книгу с активными бронями нельзя удалить (409);
 - фильтр `available=true` учитывает закреплённые экземпляры.
+
+**Регистрация через веб.** На странице входа есть ссылка «Зарегистрироваться как читатель», в шапке у гостя — «Регистрация». Страница `/register`: ФИО, категория, имя пользователя, пароль с повтором. Работает тот же `AuthService.registerReader`, что и `POST /api/auth/register`: читатель получает номер билета автоматически, в журнал пишется `USER_CREATED`. Ошибки показываются под полями, а после успеха открывается вход с сообщением «Регистрация прошла: читательский билет R-…» и уже подставленным именем.
+Код: `web/RegisterPageController.java`, `RegisterForm.java`, `templates/register.html`. Тесты: 4 теста в `WebPagesIntegrationTest`.
 
 После демонстрации добавлены:
 - часовой пояс `TZ=Asia/Bishkek` в контейнере, чтобы даты выдач и сроков шли по местному времени;
@@ -92,9 +95,17 @@ Prometheus и Grafana.
 пагинация по 10, колонка «Свободно» с учётом закреплённых экземпляров. Кнопки «Изменить» и «Удалить»
 видит только персонал.
 
-| Вход | Каталог (библиотекарь) |
+| Вход (ссылка на регистрацию) | Каталог (библиотекарь) |
 |---|---|
 | ![Вход](docs/lab10/img/screens/01-login.png) | ![Каталог](docs/lab10/img/screens/02-catalog.png) |
+
+**Регистрация читателя.** Ссылка со страницы входа ведёт на `/register`. Ошибки показываются под полями,
+введённые данные сохраняются, пароль обратно не подставляется. После успеха открывается вход с номером
+выданного билета.
+
+| Форма регистрации | Ошибка: пароли не совпадают | Успех: билет выдан |
+|---|---|---|
+| ![Регистрация](docs/lab10/img/screens/12-register.png) | ![Ошибка](docs/lab10/img/screens/13-register-errors.png) | ![Успех](docs/lab10/img/screens/14-register-success.png) |
 
 **Карточка книги и бронирование (ЛР 10, задание 1).** Если свободных экземпляров нет, читатель видит кнопку
 «Забронировать». Библиотекарь на той же карточке видит очередь броней: первый читатель — с закреплённым
@@ -484,7 +495,7 @@ export JAVA_HOME=/path/to/jdk-21
 **6. Тесты**
 
 ```bash
-./mvnw clean verify     # 381 тест, JaCoCo (строки ≥ 70 %); нужен запущенный Docker (Testcontainers)
+./mvnw clean verify     # 385 тестов, JaCoCo (строки ≥ 70 %); нужен запущенный Docker (Testcontainers)
 ```
 
 **7. Остановка**
@@ -595,6 +606,7 @@ docker compose exec -T app wget -qO- --header "Authorization: Bearer $TOKEN" loc
 | Страница | Аноним | READER | LIBRARIAN | ADMIN |
 |---|:-:|:-:|:-:|:-:|
 | `/login`, `/books`, `/books/{isbn}` | ✅ | ✅ | ✅ | ✅ |
+| **ЛР 10:** `/register` (регистрация читателя, ссылка со страницы входа) | ✅ | → `/books` | → `/books` | → `/books` |
 | `/books/new`, `/books/{isbn}/edit`, удаление | → вход | 403 | ✅ | ✅ |
 | `/loans` (ЛР 10: + неоплаченные штрафы, «Отметить оплату»), `/reports` (+ штрафы по месяцам) | → вход | 403 | ✅ | ✅ |
 | `/me/loans` (ЛР 10: + «Мои штрафы», «Мои брони», отмена брони) | → вход | ✅ | 403 | 403 |
@@ -772,16 +784,16 @@ Prometheus) — там же, разделы 15–17.
 | `RepositoryTest` | `@DataJpaTest` + Testcontainers | 20 | репозитории, миграции V1–V11 |
 | `LibraryApiIntegrationTest` | `@SpringBootTest` + Testcontainers | 24 | сценарии REST ЛР 3–5 |
 | `EntitiesValidationTest` | unit | 20 | инварианты сущностей |
-| `WebPagesIntegrationTest` | `@SpringBootTest` + MockMvc + Testcontainers | 25 | каталог, HTMX-фрагменты, формы, PRG, конфликт версий, выдачи, «Мои книги», отчёты, напоминание; ЛР 10: штрафы на страницах и «Отметить оплату» |
+| `WebPagesIntegrationTest` | `@SpringBootTest` + MockMvc + Testcontainers | 29 | каталог, HTMX-фрагменты, формы, PRG, конфликт версий, выдачи, «Мои книги», отчёты, напоминание; ЛР 10: штрафы на страницах, «Отметить оплату», веб-регистрация (успех, ошибки полей, занятое имя, CSRF) |
 | `WebSecurityIntegrationTest` | `@SpringBootTest(RANDOM_PORT)` | 9 | вход через форму, сессия, CSRF, меню по ролям, страницы 403/404, API без сессии |
 | `WebSocketIntegrationTest` | `@SpringBootTest(RANDOM_PORT)` + STOMP-клиент | 4 | `/topic/loans` после фиксации, читателю тема закрыта, личная очередь только владельцу, `/ws` без входа |
 | `DueSoonNotifierTest` | unit + Mockito | 1 | напоминание только читателю с учётной записью |
 | `JwtRolesConverterTest`, `AdminInitializerTest` | unit | 1 + 3 | роли в JWT, администратор при старте |
 | `BookCsvImporterTest` | unit | 1 | разбор CSV формата ЛР 2 (перенесён из тестов ЛР 1–2) |
-| **Итого** | | **381** | |
+| **Итого** | | **385** | |
 
-Покрытие (JaCoCo): строки **90,9 %**, ветви 76,7 %; порог ЛР 10 — **70 % строк** (и 60 % инструкций и
-ветвей). По пакетам: `entity` 90,5 %, `repository` 99,1 %, `service` 91,9 %, `web` 88,1 % строк. Отчёт: `target/site/jacoco/index.html`. Open Library в тестах не вызывается
+Покрытие (JaCoCo): строки **91,0 %**, ветви 76,6 %; порог ЛР 10 — **70 % строк** (и 60 % инструкций и
+ветвей). По пакетам: `entity` 90,8 %, `repository` 99,1 %, `service` 91,9 %, `web` 88,4 % строк. Отчёт: `target/site/jacoco/index.html`. Open Library в тестах не вызывается
 (`MockRestServiceServer`, `@MockitoBean`); в surefire заданы тестовые `JWT_SECRET`, `ADMIN_*`, `DB_PASSWORD`.
 
 ## Сценарий проверки лабы (демонстрация)
@@ -799,7 +811,7 @@ Prometheus) — там же, разделы 15–17.
    ```
    Ожидается: `db` и `app` в состоянии `(healthy)`. Если стек уже запускался, для пустой БД возьмите другое имя проекта Compose: `COMPOSE_PROJECT_NAME=library-demo docker compose up --build -d`.
 2. **Весь REST-сценарий одной командой:** `bash docs/lab10/demo.sh`. Скрипт выполняет шаги 3–7 и печатает код и тело каждого ответа. На шаге с возвратом он ждёт Enter, чтобы вы успели открыть браузер (шаг 5).
-3. **Регистрация и вход.** Регистрируются читатели `alice…` и `bob…` (201), администратор входит и создаёт библиотекаря (201), библиотекарь входит.
+3. **Регистрация и вход.** Регистрируются читатели `alice…` и `bob…` (201), администратор входит и создаёт библиотекаря (201), библиотекарь входит. В браузере то же самое делается так: «Регистрация» → форма → вход с номером билета (раздел «Скриншоты интерфейса»).
 4. **Книга с обложкой и Open Library.** Ожидается:
    - `POST /api/books` — 201;
    - `PUT …/cover` — 204, затем `GET …/cover` — 200 `image/png`;
@@ -820,7 +832,7 @@ Prometheus) — там же, разделы 15–17.
    - `…/actuator/metrics/library.loans.rejected?tag=reason:unpaid_fines` — `1.0`.
    - `…/actuator/health/readiness` — `UP`, `…/actuator/info` — версия и время сборки.
    - Grafana: `http://localhost:3000`.
-8. **Качество:** `./mvnw clean verify` → 381 тест, `BUILD SUCCESS`, «All coverage checks have been met».
+8. **Качество:** `./mvnw clean verify` → 385 тестов, `BUILD SUCCESS`, «All coverage checks have been met».
 
 ## Решение проблем
 
@@ -858,7 +870,7 @@ Prometheus) — там же, разделы 15–17.
 | [`docs/lab10/LAB10_ANSWERS.md`](docs/lab10/LAB10_ANSWERS.md) | ответы на 10 контрольных вопросов ЛР 10 |
 | [`docs/lab10/demo.sh`](docs/lab10/demo.sh) | скрипт демонстрации через REST |
 | [`docs/lab10/img/ws-hold-notification.jpg`](docs/lab10/img/ws-hold-notification.jpg) | снимок уведомления о закреплении брони |
-| [`docs/lab10/img/screens/`](docs/lab10/img/screens/) | 11 скриншотов интерфейса (раздел «Скриншоты интерфейса») |
+| [`docs/lab10/img/screens/`](docs/lab10/img/screens/) | 14 скриншотов интерфейса (раздел «Скриншоты интерфейса») |
 | [`docs/lab9/LAB9_COMPLETE_GUIDE.md`](docs/lab9/LAB9_COMPLETE_GUIDE.md) | полное руководство ЛР 9: по главе на задание, решения, замеры, тесты |
 | [`docs/lab9/API_EXAMPLES.md`](docs/lab9/API_EXAMPLES.md) | все эндпоинты, Actuator, журнал и веб-страницы с реальными ответами |
 | [`docs/lab9/LAB9_ANSWERS.md`](docs/lab9/LAB9_ANSWERS.md) | ответы на контрольные вопросы ЛР 9 |
@@ -888,9 +900,11 @@ Prometheus) — там же, разделы 15–17.
 
 ## Релизы и темы репозитория
 
-- **Релиз:** [`v10.0` — ЛР 10, итоговый проект](https://github.com/Atambek07/JAVA_LAB_10/releases/tag/v10.0).
-  Он отмечает сдаваемую версию; в описании — что вошло в ЛР 10, как запустить и проверить. Архив исходников
-  прикладывает GitHub.
+- **Релизы:**
+  - [`v10.1`](https://github.com/Atambek07/JAVA_LAB_10/releases/tag/v10.1) — последняя, сдаваемая версия: добавлена регистрация читателя через веб.
+  - [`v10.0`](https://github.com/Atambek07/JAVA_LAB_10/releases/tag/v10.0) — итоговый проект ЛР 10.
+
+  В описании каждого релиза — что в него вошло, как запустить и проверить. Архив исходников прикладывает GitHub.
 - **Темы (topics):** `java`, `java-21`, `spring-boot`, `spring-security`, `spring-data-jpa`, `jwt`, `postgresql`,
   `flyway`, `thymeleaf`, `htmx`, `websocket`, `stomp`, `docker`, `docker-compose`, `testcontainers`, `jacoco`,
   `prometheus`, `grafana`, `library-management`, `university-project`.

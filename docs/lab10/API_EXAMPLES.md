@@ -1978,7 +1978,7 @@ LIB=$(tok librarian1); ALICE=$(tok alice1); BOB=$(tok bob1)
 |---|---|---|---|---|
 | `POST /api/me/reservations` | READER | `{"isbn": "..."}` | 201 + бронь | 400 (нет ISBN), 404 (нет книги), 409 (есть свободные экземпляры; уже есть бронь на книгу; уже 3 активные; книга у вас на руках) |
 | `GET /api/me/reservations` | READER | — | 200, все брони читателя, новые сверху | 401, 403 |
-| `DELETE /api/me/reservations/{id}` | READER | — | 204 | 404 (нет или чужая), 409 (уже не активна) |
+| `DELETE /api/me/reservations/{id}` | READER | — | 200 + бронь со статусом `CANCELLED` (закреплённый экземпляр уходит следующему) | 404 (нет или чужая), 409 (уже не активна) |
 | `GET /api/reservations?isbn=` | LIBRARIAN, ADMIN | — | 200, активные брони книги по очереди | 404 (нет книги) |
 | `GET /api/reservations` | LIBRARIAN, ADMIN | — | 200, очереди всех книг | — |
 
@@ -2038,7 +2038,8 @@ Content-Type: application/json
 [{"id":1,"isbn":"9780134685991","title":"Effective Java","cardNumber":"R-00005","readerName":"Боб Демо","status":"WAITING","createdAt":"2026-12-07T21:19:17.224312Z","heldUntil":null,"position":1}]
 ```
 
-Алиса возвращает книгу — экземпляр закрепляется за Бобом на 3 дня (`app.reservations.hold-days`),
+Алиса возвращает книгу — экземпляр закрепляется за Бобом на 3 дня (`app.reservations.hold-days`; **после критики**
+это день возврата и ещё два: `heldUntil` = сегодня + 2; ответы ниже сняты до исправления, поэтому в них сегодня + 3),
 Бобу уходит уведомление в `/user/queue/notifications` (скриншот — `docs/lab10/img/ws-hold-notification.jpg`):
 
 ```bash

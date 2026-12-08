@@ -71,6 +71,9 @@ LOAN=$(json '["id"]')
 call POST /api/loans "$LIB" "{\"cardNumber\":\"$BOB_CARD\",\"isbn\":\"$ISBN\"}"
 call POST /api/me/reservations "$BOB" "{\"isbn\":\"$ISBN\"}"
 call GET "/api/reservations?isbn=$ISBN" "$LIB"
+echo ">>> Для уведомления в реальном времени: откройте $BASE/login, войдите как bob$SUFFIX / $PASS,"
+echo ">>> перейдите на «Мои книги» и нажмите Enter здесь (без терминала: DEMO_WAIT=0)."
+[[ ${DEMO_WAIT:-1} == 1 && -t 0 ]] && read -r
 call POST "/api/loans/$LOAN/return" "$LIB"
 call GET /api/me/reservations "$BOB"
 call POST /api/loans "$LIB" "{\"cardNumber\":\"$ALICE_CARD\",\"isbn\":\"$ISBN\"}"
@@ -79,9 +82,11 @@ BOB_LOAN=$(json '["id"]')
 call POST "/api/loans/$BOB_LOAN/return" "$LIB"
 
 step "4. Возврат с просрочкой, штраф, отказ в выдаче, оплата"
-# выдача «в прошлом»: 25 дней назад со сроком 11 дней назад — просрочка 11 дней
+# выдача «в прошлом»: 25 дней назад со сроком 11 дней назад — просрочка 11 дней. Даты считаются здесь,
+# по местному времени (как у приложения, TZ=Asia/Bishkek), а не CURRENT_DATE БД в UTC
+ISSUED=$(date -d '-25 days' +%F); DUE=$(date -d '-11 days' +%F)
 LATE=$(docker compose exec -T db psql -U "$(env_value POSTGRES_USER)" -d "$(env_value POSTGRES_DB)" -tAc \
-  "INSERT INTO loans (book_isbn, card_number, issued_on, due_on) VALUES ('$ISBN', '$ALICE_CARD', CURRENT_DATE - 25, CURRENT_DATE - 11) RETURNING id" | head -1)
+  "INSERT INTO loans (book_isbn, card_number, issued_on, due_on) VALUES ('$ISBN', '$ALICE_CARD', '$ISSUED', '$DUE') RETURNING id" | head -1)
 echo "выдача №$LATE со сроком 11 дней назад создана в БД"
 call POST "/api/loans/$LATE/return" "$LIB"
 call GET /api/me/fines "$ALICE"

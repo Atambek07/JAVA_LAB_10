@@ -1,4 +1,4 @@
-# ЛР 9 — Контейнеризация и эксплуатация: Docker, Compose, профили, Actuator, метрики, логи
+# ЛР 10 — Итоговый проект: бронирование, штрафы, журнал действий, качество, демонстрация
 
 **Курс Java** · Кыргызский государственный технический университет им. И. Раззакова
 
@@ -9,13 +9,13 @@
 ![Docker Compose](https://img.shields.io/badge/Docker%20Compose-ready-2496ED?logo=docker)
 ![Prometheus](https://img.shields.io/badge/Prometheus-v3.5-E6522C?logo=prometheus)
 ![Grafana](https://img.shields.io/badge/Grafana-12.1-F46800?logo=grafana)
-![Tests 335](https://img.shields.io/badge/tests-335%20passed-brightgreen)
-![Coverage 86.7%](https://img.shields.io/badge/coverage-86.7%25-brightgreen)
+![Tests 381](https://img.shields.io/badge/tests-381%20passed-brightgreen)
+![Coverage 90.9%](https://img.shields.io/badge/line%20coverage-90.9%25-brightgreen)
 
 ## Содержание
 
 1. [О проекте](#о-проекте)
-2. [Что нового в ЛР 9](#что-нового-в-лр-9)
+2. [Что нового в ЛР 10](#что-нового-в-лр-10)
 3. [Все возможности системы](#все-возможности-системы)
 4. [Технологии и версии](#технологии-и-версии)
 5. [Архитектура](#архитектура)
@@ -29,7 +29,7 @@
 13. [API](#api)
 14. [Формат ошибок](#формат-ошибок)
 15. [Тесты](#тесты)
-16. [Сценарий проверки лабы](#сценарий-проверки-лабы)
+16. [Сценарий проверки лабы (демонстрация)](#сценарий-проверки-лабы-демонстрация)
 17. [Решение проблем](#решение-проблем)
 18. [Документация](#документация)
 19. [История лаб](#история-лаб)
@@ -39,38 +39,46 @@
 
 ## О проекте
 
-**«Библиотека»** — система учёта каталога книг, читателей и выдач: выдача и возврат с проверкой
-бизнес-правил (лимит по категории читателя, просрочки, свободные экземпляры), поиск, отчёты, обложки,
-сведения из Open Library, учётные записи с ролями. Работа — через **REST API** с JWT и через
-**веб-интерфейс** (Thymeleaf + HTMX, обновления по WebSocket). С ЛР 9 вся система запускается одной
-командой `docker compose up --build` вместе с PostgreSQL, Prometheus и Grafana.
+**«Библиотека»** — система учёта каталога книг, читателей и выдач:
+- выдача и возврат с проверкой шести бизнес-правил: лимит по категории читателя, просрочки, неоплаченные штрафы, свободные экземпляры с учётом броней;
+- **бронирование** книг с очередью и закреплением экземпляра;
+- **штрафы** за просрочку;
+- **журнал действий** пользователей;
+- поиск, отчёты, обложки, сведения из Open Library;
+- учётные записи с ролями.
 
-**Цель ЛР 9** (из методички): научиться собирать образ Docker для Java-приложения; освоить запуск
-многокомпонентного приложения с помощью Docker Compose; научиться разделять конфигурацию по профилям и
-передавать секреты через переменные окружения; освоить средства мониторинга Spring Boot Actuator и
-Micrometer; научиться настраивать журналирование для эксплуатации.
+Работа идёт через **REST API** с JWT и через **веб-интерфейс** (Thymeleaf + HTMX, уведомления по
+WebSocket). Вся система запускается одной командой `docker compose up --build` вместе с PostgreSQL,
+Prometheus и Grafana.
 
-**Место в цепочке:** основано на ЛР 8 ([`JAVA_LAB_8`](https://github.com/Atambek07/JAVA_LAB_8)),
-следующая — ЛР 10 (итоговый проект: бронирование, штрафы, журнал действий, демонстрация).
+**Цель ЛР 10** (из методички): закрепить знания и навыки ЛР 1–9; самостоятельно спроектировать и
+реализовать новую функциональность во всех слоях приложения (база данных, сервисы, REST API,
+веб-интерфейс, тесты); подготовить документацию и продемонстрировать работу системы.
 
-## Что нового в ЛР 9
+**Место в цепочке:** основано на ЛР 9 ([`JAVA_LAB_9`](https://github.com/Atambek07/JAVA_LAB_9)).
+ЛР 10 — итоговая и последняя, в ней сдаётся и защищается вся система.
+
+## Что нового в ЛР 10
 
 | Задание | Что сделано | Где в коде | Как проверить |
 |---|---|---|---|
-| 1. Образ Docker | Maven Wrapper; многоэтапный образ: сборка `./mvnw package` на `eclipse-temurin:21-jdk`, итог на `21-jre-alpine`; слои Spring Boot (зависимости раньше кода); пользователь `spring` (uid 10001); `.dockerignore`. Образ **289 МБ**; сборка 211 с, после правки одного класса **12,6 с** | `Dockerfile`, `.dockerignore`, `mvnw`, `.mvn/` | `docker compose build app`, `docker images library-app`, `docker run --rm --entrypoint id library-app` |
-| 2. Compose | сервис `app` из Dockerfile, `depends_on: db: service_healthy`, healthcheck `pg_isready`, env из `.env`, том `library-storage` для обложек и отчётов; `.env.example` | `compose.yaml`, `.env.example` | `docker compose up --build`; данные остаются после `down`/`up` |
-| 3. Профили | dev (SQL, DEBUG, Swagger), prod (без SQL, INFO, без Swagger и `/v3/api-docs`), выбор `SPRING_PROFILES_ACTIVE`, в контейнере prod | `application-dev.properties`, `application-prod.properties` | `ProfilesIntegrationTest` |
-| 4. AppProperties | `@ConfigurationProperties(prefix="app") @Validated` record со всеми параметрами ЛР 6–8 и ограничениями; `@Value` больше нет; без `JWT_SECRET` — «задайте переменную окружения JWT_SECRET» | `config/AppProperties.java` | `AppPropertiesTest`; `docker compose run --rm --no-deps -e JWT_SECRET= app` |
-| 5. Actuator | health/info/metrics; liveness/readiness (readiness = приложение + БД); `OpenLibraryHealthIndicator` (UP/DOWN + время ответа); health — всем без деталей, остальное — ADMIN; build-info; healthcheck `app` по readiness | `service/OpenLibraryHealthIndicator.java`, `config/SecurityConfig.java`, `compose.yaml` | `OperationsIntegrationTest`, `ManagementPortIntegrationTest`, `SecurityMatrixTest` |
-| 6. Метрики | `library.loans.issued{category}`, `library.loans.rejected{reason}`, `library.loans.active`, `library.openlibrary.requests{outcome}` | `service/LoanMetrics.java`, `service/OpenLibraryClient.java`, `LibraryService.java` | `/actuator/metrics/{name}`, `LoanMetricsTest` |
-| 7. Журналирование | `X-Request-Id` (или UUID) → MDC, заголовок ответа, `requestId` в каждом ProblemDetail; одна строка на запрос (метод, путь, код, мс, requestId, пользователь); prod — JSON ECS; пароли, токены, `Authorization` не пишутся | `web/RequestIdFilter.java`, `web/ApiExceptionHandler.java` | `OperationsIntegrationTest` (6 тестов), `docker compose logs app` |
-| 8. Остановка | `server.shutdown=graceful`, 20 с; `stop_grace_period: 30s` | `application.properties`, `compose.yaml` | долгий batch-запрос + `docker compose stop app` → `HTTP 200` |
-| **Доп. задание** | `micrometer-registry-prometheus`; Prometheus (раз в 15 с) и Grafana с панелью: RPS, p95, доля 5xx, выдачи по категориям | `monitoring/`, `compose.yaml` | `http://localhost:9090/targets`, Grafana → «Библиотека — ЛР 9» |
+| 1. Бронирование | Если свободных экземпляров нет, читатель бронирует книгу: `POST /api/me/reservations` или кнопка «Забронировать» на карточке. Не более 1 активной брони на книгу и 3 всего. Брони стоят в очереди по времени создания. При возврате экземпляр закрепляется за первым в очереди на 3 дня (день возврата и ещё два), выдать его другому нельзя. Читатель получает уведомление в личную очередь WebSocket. Ночная задача (01:00) снимает истёкшие закрепления и передаёт книгу следующему. Читатель может отменить бронь, библиотекарь видит очереди | `entity/Reservation.java`, `service/ReservationService.java`, `ReservationExpiryJob`, `ReservationNotifier`, `web/MeController.java`, `ReservationController.java`, `CatalogPageController.java`, `V8__reservations.sql` | `ReservationServiceTest` (16), `ReservationIntegrationTest`; демонстрация, шаг 5 |
+| 2. Штрафы | При возврате с просрочкой начисляется штраф: ставка за день (STUDENT 5, TEACHER 3, GUEST 10 сом) задана в `ReaderCategory`, в БД `numeric(10,2)`, в Java `BigDecimal`. **Шестое правило выдачи:** при неоплаченных штрафах выдача отклоняется с 409. Оплату отмечает библиотекарь: `POST /api/fines/{id}/pay`. Читатель видит штрафы на «Мои книги». Отчёт `GET /api/reports/fines?year=` строится одним SQL-запросом с `GROUP BY` по месяцам | `entity/Fine.java`, `ReaderCategory.java`, `service/FineService.java`, `LibraryService.java`, `repository/ReportRepository.java`, `web/FineController.java`, `V9__fines.sql` | `FineServiceTest` (12), `FineIntegrationTest`; демонстрация, шаг 6 |
+| 3. Журнал действий | Таблица `audit_log` (время, пользователь, действие, тип и id объекта, описание) для 7 действий. Запись идёт **в той же транзакции**, что и действие (`Propagation.MANDATORY`): откат действия откатывает и запись. Журнал доступен администратору: `GET /api/admin/audit` и страница `/admin/audit` с фильтрами по пользователю, действию и периоду и с пагинацией | `entity/AuditEntry.java`, `service/AuditService.java`, `web/AdminController.java`, `AuditPageController.java`, `templates/admin/audit.html`, `V10__audit_log.sql` | `AuditIntegrationTest` (откат пакетной выдачи — записей нет) |
+| 4. Качество | `./mvnw verify` зелёный: 381 тест, покрыто **90,9 %** строк при пороге 70 %. Сборка с `-Xlint:all` + `failOnWarning`, предупреждений нет. Пакеты строго `entity`, `repository`, `service`, `web`, `config`; контроллеры не обращаются к репозиториям. Все ошибки возвращаются в формате ProblemDetail с `requestId` | `pom.xml`, `ApiExceptionHandler.java`, `ReportService.java` | `./mvnw clean verify` |
+| 5. Документация | этот README; [`docs/lab10/`](docs/lab10/) | — | раздел «Документация» |
+| 6. Демонстрация | Сценарий проверен на пустой БД после `docker compose up --build`. Скрипт `docs/lab10/demo.sh` проходит все шаги через REST, уведомление показывается в браузере | `docs/lab10/demo.sh`, `docs/lab10/LAB10_COMPLETE_GUIDE.md` (глава 9) | раздел «Сценарий проверки лабы» |
 
-Решения пользователя: образ на `21-jre-alpine` (Ubuntu-вариант `21-jre` сам весит 320 МБ — предел 300 МБ
-недостижим); `/actuator/**` — в API-цепочке JWT «как в методичке»; в prod Actuator на отдельном порту
-управления 9091, который не публикуется на хост (Prometheus опрашивает его без токена). Контракты REST
-API ЛР 3–8 не менялись; добавились заголовок `X-Request-Id` и свойство `requestId` в ошибках.
+После независимой критики добавлены:
+- оптимистическая блокировка `@Version` у выдач, броней и штрафов (V11): двойной возврат или двойная оплата дают 409, а не дубль;
+- блокировка читателя, чтобы параллельными запросами нельзя было обойти лимит в 3 брони;
+- правка числа экземпляров учитывает закрепления, а новые экземпляры сразу уходят ожидающим в очереди;
+- книгу с активными бронями нельзя удалить (409);
+- фильтр `available=true` учитывает закреплённые экземпляры.
+
+После демонстрации добавлены:
+- часовой пояс `TZ=Asia/Bishkek` в контейнере, чтобы даты выдач и сроков шли по местному времени;
+- ошибки 400 на отсутствующий или неверный параметр запроса — по-русски и с `requestId`.
 
 ## Все возможности системы
 
@@ -107,10 +115,17 @@ Prometheus, Grafana) с healthcheck и томами; профили dev/prod; т
 идентификатор запроса во всех ответах и строках журнала, JSON-журнал в prod; корректная остановка;
 панель мониторинга в Grafana.
 
+**ЛР 10 — итоговый проект:**
+- бронирование книг: очередь, закрепление экземпляра на 3 дня, уведомление по WebSocket, ночное снятие истёкших закреплений, отмена брони, очереди у библиотекаря;
+- штрафы за просрочку: точные суммы в `BigDecimal`, шестое правило выдачи, оплата, отчёт по месяцам;
+- журнал действий пользователей с фильтрами и страницей администратора;
+- оптимистическая блокировка выдач, броней и штрафов;
+- строгие пакеты по слоям, сборка без предупреждений компилятора, покрытие строк ≥ 70 %.
+
 ## Технологии и версии
 
 
-Версии — из `mvn dependency:list` собранного проекта.
+Версии — из `mvn dependency:list` собранного проекта. В ЛР 10 новых зависимостей нет.
 
 | Компонент | Версия | Зачем |
 |---|---|---|
@@ -130,7 +145,8 @@ Prometheus, Grafana) с healthcheck и томами; профили dev/prod; т
 | `spring-boot-starter-data-jpa-test` (test) | 4.1.2 | `@DataJpaTest` |
 | `spring-boot-starter-security-test` (test) | 7.1.2 | `jwt()`, `@WithMockUser` |
 | `spring-boot-testcontainers`, `testcontainers-postgresql`, `testcontainers-junit-jupiter` (test) | Testcontainers 2.0.5 | PostgreSQL 17 в контейнере для тестов |
-| `jacoco-maven-plugin` | 0.8.12 | покрытие, порог 60 % |
+| `jacoco-maven-plugin` | 0.8.12 | покрытие: строки ≥ 70 % (ЛР 10), инструкции и ветви ≥ 60 % |
+| `maven-compiler-plugin` | 3.15.0 | ЛР 10: `-Xlint:all` + `failOnWarning` — предупреждение ломает сборку |
 | PostgreSQL (Docker) | 17 | база данных |
 | Open Library API | — | внешний сервис `https://openlibrary.org/isbn/{isbn}.json` |
 | `spring-boot-starter-thymeleaf` | Thymeleaf 3.1 | серверные HTML-шаблоны (ЛР 8) |
@@ -161,7 +177,7 @@ flowchart LR
             WEB["веб-цепочка @Order(2)<br/>formLogin, сессия, CSRF"]
         end
         SEC --> CTRL[web: REST- и Page-контроллеры, @Valid]
-        CTRL --> SVC[service: LibraryService, LoanMetrics,<br/>BookDetailsService, CoverService …]
+        CTRL --> SVC[service: LibraryService, ReservationService,<br/>FineService, AuditService, LoanMetrics …]
         SVC --> REPO[repository: Spring Data JPA, JdbcClient]
         SVC --> OLC[OpenLibraryClient<br/>кэш, повторы, Timer]
         CTRL -.ошибки.-> EH[ApiExceptionHandler<br/>ProblemDetail + requestId]
@@ -178,18 +194,21 @@ flowchart LR
 **Путь запроса:** `RequestIdFilter` (идентификатор, таймер) → Spring Security (API-цепочка с JWT для
 `/api/**` и `/actuator/**`, веб-цепочка с формой входа и CSRF для страниц; фильтр `rememberUser()`
 запоминает имя для журнала) → контроллер → валидация `@Valid` → сервис (`@PreAuthorize`, транзакция,
-блокировка строки книги при выдаче, метрики после фиксации) → репозиторий → PostgreSQL / Open Library
+блокировка строки книги при выдаче, брони и возврате, **запись в `audit_log` в той же транзакции**, метрики и
+уведомления после фиксации) → репозиторий → PostgreSQL / Open Library
 через кэш и повторы / файлы → ответ; ошибка → `ApiExceptionHandler` → ProblemDetail с `requestId` (API)
 или HTML-страница (веб) → строка журнала «метод путь код мс requestId user».
 
 | Пакет | Назначение |
 |---|---|
-| `kg.course.library` | `LibraryApplication`, `LibraryService`, `PersonService`, исключения, классы ЛР 1–2 |
-| `kg.course.library.config` | `AppProperties` (ЛР 9), `SecurityConfig`, `OpenApiConfig`, `LibraryConfig` (`Clock`), `OpenLibraryConfig`, `BackgroundConfig`, `WebSocketConfig`, `WebSocketSecurityConfig` |
-| `kg.course.library.entity` | JPA-сущности: `Book`, `Author`, `Reader`, `Loan`, `Person`, `User`, `Role`, `RefreshToken` |
-| `kg.course.library.repository` | Spring Data репозитории, `Specification`, `ReportRepository` (`JdbcClient`) |
-| `kg.course.library.service` | JWT и вход (ЛР 6), Open Library, файлы, отчёты (ЛР 7), события и напоминания (ЛР 8), `LoanMetrics`, `OpenLibraryHealthIndicator` (ЛР 9) |
-| `kg.course.library.web` | REST- и Page-контроллеры, DTO, `ApiExceptionHandler`, `RequestIdFilter` (ЛР 9) |
+| `kg.course.library` | только `LibraryApplication` (точка входа) |
+| `kg.course.library.config` | `AppProperties`, `SecurityConfig`, `OpenApiConfig`, `LibraryConfig` (`Clock`), `OpenLibraryConfig`, `BackgroundConfig`, `WebSocketConfig`, `WebSocketSecurityConfig` |
+| `kg.course.library.entity` | JPA-сущности и значения: `Book`, `Author`, `Reader`, `Loan`, `Person`, `User`, `Role`, `RefreshToken`, `Isbn`, `ReaderCategory`; **ЛР 10:** `Reservation`, `ReservationStatus`, `Fine`, `AuditEntry`, `AuditAction` |
+| `kg.course.library.repository` | Spring Data репозитории, `Specification`, `ReportRepository` (`JdbcClient`); **ЛР 10:** `ReservationRepository`, `FineRepository`, `AuditRepository` |
+| `kg.course.library.service` | `LibraryService` (6 правил выдачи), `PersonService`, JWT и вход, Open Library, файлы, отчёты (`ReportService`), события и напоминания, метрики, исключения; **ЛР 10:** `ReservationService`, `ReservationExpiryJob`, `ReservationNotifier`, `FineService`, `AuditService` |
+| `kg.course.library.web` | REST- и Page-контроллеры, DTO, `ApiExceptionHandler`, `RequestIdFilter`; **ЛР 10:** `ReservationController`, `FineController`, `AuditPageController`, `/api/admin/audit` в `AdminController` |
+
+Контроллеры работают только с сервисами (`ReportService` между контроллерами отчётов и `ReportRepository`).
 
 ## Структура проекта
 
@@ -197,10 +216,10 @@ flowchart LR
 library/
 ├── Dockerfile                      # ЛР 9: многоэтапная сборка (21-jdk → 21-jre-alpine), слои, uid 10001
 ├── .dockerignore                   # ЛР 9: target, IDE, .env, .git, docs, storage
-├── compose.yaml                    # ЛР 9: db + app + prometheus + grafana, healthcheck, тома, name: library-lab9
+├── compose.yaml                    # ЛР 9: db + app + prometheus + grafana, healthcheck, тома, name: library-lab10, TZ=Asia/Bishkek
 ├── .env.example                    # ЛР 9: все переменные окружения с описанием (.env — не в git)
 ├── mvnw, mvnw.cmd, .mvn/wrapper/   # ЛР 9: Maven Wrapper (Maven 3.9.11)
-├── pom.xml                         # зависимости, build-info, JaCoCo, тестовые env для surefire
+├── pom.xml                         # зависимости, build-info, -Xlint:all + failOnWarning, JaCoCo ≥ 70 % строк
 ├── monitoring/
 │   ├── prometheus.yml              # опрос app:9091/actuator/prometheus каждые 15 с
 │   └── grafana/
@@ -208,28 +227,27 @@ library/
 │       └── dashboards/library.json # панель «Библиотека — ЛР 9»
 ├── books.csv                       # каталог для импорта (ЛР 2, POST /api/books/import)
 ├── README.md
-├── docs/lab3 … lab9/               # документация по лабам
+├── docs/lab3 … lab10/              # документация по лабам (lab10: гайд, API, ответы, demo.sh)
 └── src/
     ├── main/java/kg/course/library/
-    │   ├── LibraryService.java     # книги, читатели, выдачи; блокировка строки; метрики выдач
     │   ├── config/                 # AppProperties, Security, OpenLibrary, Background, WebSocket …
-    │   ├── entity/                 # JPA-сущности
+    │   ├── LibraryApplication.java # точка входа
+    │   ├── entity/                 # JPA-сущности; ЛР 10: Reservation, Fine, AuditEntry
     │   ├── repository/             # репозитории и спецификации
-    │   ├── service/                # JWT, Open Library, файлы, отчёты, события, LoanMetrics, HealthIndicator
+    │   ├── service/                # LibraryService; ЛР 10: ReservationService, FineService, AuditService; JWT, Open Library, файлы …
     │   └── web/                    # REST и страницы, DTO, ApiExceptionHandler, RequestIdFilter
     ├── main/resources/
     │   ├── application.properties       # общее: БД, JWT, Open Library, Actuator, graceful (секреты — из env)
     │   ├── application-dev.properties   # ЛР 9: SQL, DEBUG, Swagger
     │   ├── application-prod.properties  # ЛР 9: INFO, без Swagger, порт 9091, JSON-журнал, prometheus
-    │   ├── db/migration/V1…V7           # миграции Flyway
-    │   └── templates/, static/          # страницы ЛР 8
+    │   ├── db/migration/V1…V11          # миграции Flyway (ЛР 10: V8 брони, V9 штрафы, V10 журнал, V11 версии)
+    │   └── templates/, static/          # страницы ЛР 8; ЛР 10: admin/audit.html, штрафы и брони на страницах
     └── test/java/kg/course/library/
         ├── config/                 # ЛР 9: AppPropertiesTest, ProfilesIntegrationTest, TestAppProperties
-        ├── web/                    # OperationsIntegrationTest, ManagementPortIntegrationTest (ЛР 9), страницы, WebSocket
-        ├── service/                # LoanMetricsTest, OpenLibraryHealthIndicatorTest (ЛР 9), Open Library, файлы
+        ├── web/                    # ЛР 10: ReservationIntegrationTest, FineIntegrationTest, AuditIntegrationTest; страницы, WebSocket …
+        ├── service/                # ЛР 10: ReservationServiceTest, FineServiceTest; LibraryServiceTest, LastCopyRaceTest …
         ├── security/               # SecurityMatrixTest, AuthIntegrationTest, …
-        ├── repository/, entity/    # @DataJpaTest, инварианты
-        └── *.java                  # LastCopyRaceTest, BookFilesIntegrationTest, LibraryServiceTest, …
+        └── repository/, entity/    # @DataJpaTest (миграции V1–V11), инварианты
 ```
 
 ## База данных и файлы
@@ -242,6 +260,10 @@ erDiagram
     readers ||--o{ loans : ""
     readers |o--o| users : "card_number"
     users ||--o{ refresh_tokens : ""
+    books ||--o{ reservations : "ЛР 10"
+    readers ||--o{ reservations : "ЛР 10"
+    readers ||--o{ fines : "ЛР 10"
+    loans |o--o| fines : "loan_id"
     authors { bigint id PK "identity"
               varchar name UK }
     books { varchar isbn PK "13 цифр"
@@ -259,7 +281,32 @@ erDiagram
             varchar card_number FK
             date issued_on
             date due_on "CHECK >= issued_on"
-            date returned_on "NULL = на руках" }
+            date returned_on "NULL = на руках"
+            int version "ЛР 10, @Version" }
+    reservations { bigint id PK
+                   varchar book_isbn FK "ON DELETE CASCADE"
+                   varchar card_number FK
+                   timestamptz created_at "порядок очереди"
+                   varchar status "WAITING|HELD|FULFILLED|CANCELLED|EXPIRED"
+                   date held_until "обязателен для HELD"
+                   int version }
+    fines { bigint id PK
+            bigint loan_id UK,FK "ON DELETE SET NULL"
+            varchar card_number FK
+            varchar book_isbn "копия"
+            varchar book_title "копия"
+            int days_overdue "CHECK > 0"
+            numeric amount "numeric(10,2), CHECK > 0"
+            date accrued_on
+            date paid_on "NULL = не оплачен"
+            int version }
+    audit_log { bigint id PK
+                timestamptz created_at
+                varchar username "или system"
+                varchar action "7 значений, CHECK"
+                varchar entity_type "BOOK|LOAN|FINE|USER"
+                varchar entity_id
+                varchar description "≤ 500" }
     users { bigint id PK
             varchar username UK "≤ 50"
             varchar password_hash "BCrypt"
@@ -277,8 +324,11 @@ erDiagram
 ```
 
 Ограничение `users`: `CHECK ((role = 'READER') = (card_number IS NOT NULL))`. Последовательность
-`reader_card_seq` выдаёт номера билетов. При выдаче строка `books` блокируется
-(`SELECT … FOR NO KEY UPDATE`) до конца транзакции.
+`reader_card_seq` выдаёт номера билетов. При выдаче, возврате и брони строка `books` блокируется
+(`SELECT … FOR NO KEY UPDATE`) до конца транзакции. **ЛР 10:**
+- частичный уникальный индекс `ux_reservations_active_reader_book` разрешает одну активную бронь читателя на книгу;
+- `audit_log` намеренно без внешних ключей: запись переживает удаление объекта;
+- штраф хранит копию ISBN и названия книги.
 
 | Миграция | Лаба | Что делает |
 |---|---|---|
@@ -289,8 +339,12 @@ erDiagram
 | `V5__rename_users_to_persons.sql` | 6 | `users` → `persons` |
 | `V6__auth_users.sql` | 6 | учётные записи `users`, `reader_card_seq` |
 | `V7__refresh_tokens.sql` | 6 | `refresh_tokens` |
+| `V8__reservations.sql` | 10 | брони: статусы, `held_until`, частичный уникальный индекс, индексы очереди |
+| `V9__fines.sql` | 10 | штрафы: `numeric(10,2)`, CHECK, частичный индекс неоплаченных, индексы отчёта |
+| `V10__audit_log.sql` | 10 | журнал действий, CHECK на 7 действий, индексы фильтров |
+| `V11__optimistic_versions.sql` | 10 | `version` у `loans`, `reservations`, `fines` (оптимистическая блокировка) |
 
-В ЛР 7–9 миграций нет. Следующий свободный номер — **V8**.
+В ЛР 7–9 миграций не было. Следующий свободный номер — **V12**.
 
 **Файлы (ЛР 7)** — в каталоге `app.storage.dir` (по умолчанию `./storage`):
 
@@ -301,14 +355,14 @@ storage/
 └── reports/overdue-ГГГГ-ММ-ДД.csv          cardNumber;fullName;title;dueOn;daysOverdue
 ```
 
-**Тома Docker (ЛР 9)** — проект Compose `library-lab9`:
+**Тома Docker (ЛР 9)** — проект Compose `library-lab10`:
 
 | Том | Где монтируется | Что хранит |
 |---|---|---|
-| `library-lab9_library-db-data` | `db:/var/lib/postgresql/data` | данные PostgreSQL |
-| `library-lab9_library-storage` | `app:/app/storage` | обложки и отчёты |
-| `library-lab9_prometheus-data` | `prometheus:/prometheus` | временные ряды метрик |
-| `library-lab9_grafana-data` | `grafana:/var/lib/grafana` | состояние Grafana |
+| `library-lab10_library-db-data` | `db:/var/lib/postgresql/data` | данные PostgreSQL |
+| `library-lab10_library-storage` | `app:/app/storage` | обложки и отчёты |
+| `library-lab10_prometheus-data` | `prometheus:/prometheus` | временные ряды метрик |
+| `library-lab10_grafana-data` | `grafana:/var/lib/grafana` | состояние Grafana |
 
 `docker compose down` тома сохраняет; `docker compose down -v` их **удаляет** (все данные).
 
@@ -327,8 +381,8 @@ storage/
 **1. Клонировать**
 
 ```bash
-git clone git@github.com:Atambek07/JAVA_LAB_9.git
-cd JAVA_LAB_9
+git clone git@github.com:Atambek07/JAVA_LAB_10.git
+cd JAVA_LAB_10
 ```
 
 **2. Файл `.env`** (в git не попадает)
@@ -349,10 +403,10 @@ docker compose up --build -d
 Ожидается (первая сборка ≈ 3–4 минуты, дальше — секунды):
 
 ```
- Container library-lab9-db-1 Healthy
- Container library-lab9-app-1 Started
- Container library-lab9-prometheus-1 Started
- Container library-lab9-grafana-1 Started
+ Container library-lab10-db-1 Healthy
+ Container library-lab10-app-1 Started
+ Container library-lab10-prometheus-1 Started
+ Container library-lab10-grafana-1 Started
 ```
 
 **4. Проверить, что всё поднялось**
@@ -380,7 +434,7 @@ export JAVA_HOME=/path/to/jdk-21
 **6. Тесты**
 
 ```bash
-./mvnw clean verify     # 335 тестов, JaCoCo; нужен запущенный Docker (Testcontainers)
+./mvnw clean verify     # 381 тест, JaCoCo (строки ≥ 70 %); нужен запущенный Docker (Testcontainers)
 ```
 
 **7. Остановка**
@@ -404,6 +458,9 @@ docker compose down     # удалить контейнеры, тома оста
 | `APP_STORAGE_DIR` → `app.storage.dir` | нет | `./storage`, в контейнере `/app/storage` | обложки и отчёты |
 | `APP_OVERDUE_CRON` → `app.reports.overdue-cron` | нет | `0 0 8 * * *` | отчёт о просрочках (cron Spring) |
 | `APP_DUE_SOON_CRON` → `app.notifications.due-soon-cron` | нет | `0 0 9 * * *` | напоминания читателям |
+| **`APP_RESERVATION_EXPIRY_CRON`** → `app.reservations.expiry-cron` (ЛР 10) | нет | `0 0 1 * * *` | снятие истёкших закреплений броней |
+| **`app.reservations.hold-days`** (ЛР 10) | — | `3` | срок закрепления: день возврата и ещё `hold-days − 1` дней (1–30) |
+| **`TZ`** (ЛР 10, Compose) | нет | `Asia/Bishkek` | часовой пояс приложения в контейнере: «сегодня» для выдач, сроков и штрафов |
 | `APP_OPENLIBRARY_BASE_URL` → `app.openlibrary.base-url` | нет | `https://openlibrary.org` | адрес Open Library |
 | `APP_OPENLIBRARY_RETRY_DELAY` → `app.openlibrary.retry-delay` | нет | `500ms` | первая задержка повтора |
 | `PROMETHEUS_PORT`, `GRAFANA_PORT` | нет | `9090`, `3000` | хост-порты (только 127.0.0.1) |
@@ -453,16 +510,26 @@ Actuator на 9091 с `prometheus`. Профиль prod предназначен
 | `GET /api/loans/{id}` | 401 | только своя | ✅ | ✅ |
 | остальные `/api/loans/**`, `/api/reports/**` | 401 | 403 | ✅ | ✅ |
 | `/api/admin/**`, `/api/persons/**` | 401 | 403 | 403 | ✅ |
-| `/api/me/**` | 401 | ✅ | 403 | 403 |
+| `/api/me/**` (в т. ч. **ЛР 10:** `/api/me/reservations`, `/api/me/fines`) | 401 | ✅ | 403 | 403 |
+| **ЛР 10:** `/api/reservations/**` (очереди броней) | 401 | 403 | ✅ | ✅ |
+| **ЛР 10:** `/api/fines/**` (список, оплата), `/api/reports/fines` | 401 | 403 | ✅ | ✅ |
+| **ЛР 10:** `/api/admin/audit` | 401 | 403 | 403 | ✅ |
 | **ЛР 9:** `/actuator/health`, `/actuator/health/**` | ✅ статус | ✅ статус | ✅ статус | ✅ + детали |
 | **ЛР 9:** `/actuator/info`, `/actuator/metrics/**` | 401 | 403 | 403 | ✅ |
 | **ЛР 9:** `/actuator/prometheus` на порту управления 9091 | ✅ | ✅ | ✅ | ✅ |
 | остальные пути | 401 | ✅ (404, если пути нет) | ✅ | ✅ |
 
-**Учётные записи.** Готовых демо-учёток нет: администратор создаётся при старте из
-`ADMIN_USERNAME`/`ADMIN_PASSWORD`; читатель регистрируется сам (`POST /api/auth/register`);
-библиотекаря создаёт администратор (`POST /api/admin/librarians`). Пароль администратора в документации
-не приводится.
+**Учётные записи для демонстрации.** На пустой БД готовых учёток нет, их создаёт скрипт
+`docs/lab10/demo.sh` (суффикс задаётся переменной `SUFFIX`, по умолчанию — 4 цифры времени):
+
+| Учётная запись | Роль | Пароль | Откуда |
+|---|---|---|---|
+| значение `ADMIN_USERNAME` (в `.env.example` — `admin`) | ADMIN | из `ADMIN_PASSWORD` в `.env` (в документации не приводится) | создаётся при старте |
+| `librarian<SUFFIX>` | LIBRARIAN | `Demo12345` | `POST /api/admin/librarians` |
+| `alice<SUFFIX>` (STUDENT) | READER | `Demo12345` | `POST /api/auth/register` |
+| `bob<SUFFIX>` (GUEST) | READER | `Demo12345` | `POST /api/auth/register` |
+
+Читатели R-00001…R-00003 из начальных данных (V2) учётных записей не имеют.
 
 **Как получить токен:**
 
@@ -479,8 +546,10 @@ docker compose exec -T app wget -qO- --header "Authorization: Bearer $TOKEN" loc
 |---|:-:|:-:|:-:|:-:|
 | `/login`, `/books`, `/books/{isbn}` | ✅ | ✅ | ✅ | ✅ |
 | `/books/new`, `/books/{isbn}/edit`, удаление | → вход | 403 | ✅ | ✅ |
-| `/loans`, `/reports` | → вход | 403 | ✅ | ✅ |
-| `/me/loans` | → вход | ✅ | 403 | 403 |
+| `/loans` (ЛР 10: + неоплаченные штрафы, «Отметить оплату»), `/reports` (+ штрафы по месяцам) | → вход | 403 | ✅ | ✅ |
+| `/me/loans` (ЛР 10: + «Мои штрафы», «Мои брони», отмена брони) | → вход | ✅ | 403 | 403 |
+| **ЛР 10:** кнопка «Забронировать» на `/books/{isbn}` (`POST /books/{isbn}/reserve`) | — | ✅ | — | — |
+| **ЛР 10:** `/admin/audit` (журнал действий, пункт меню «Журнал») | → вход | 403 | 403 | ✅ |
 | `/ws`: `/topic/loans` / `/user/queue/notifications` | → вход | — / ✅ | ✅ / — | ✅ / — |
 
 ## API
@@ -495,12 +564,21 @@ docker compose exec -T app wget -qO- --header "Authorization: Bearer $TOKEN" loc
 | POST | `/api/admin/librarians` | ADMIN | `username, password` | 201 | 400, 401, 403, 409 |
 | GET | `/api/me` | READER | — | 200 | 401, 403 |
 | GET | `/api/me/loans` | READER | — | 200 | 401, 403 |
+| **GET** | **`/api/me/reservations`** (ЛР 10) | READER | — | 200 | 401, 403 |
+| **POST** | **`/api/me/reservations`** (ЛР 10) | READER | `isbn` | 201 | 400, 401, 403, 404, 409 |
+| **DELETE** | **`/api/me/reservations/{id}`** (ЛР 10) | READER | — | 200 (`CANCELLED`) | 401, 403, 404, 409 |
+| **GET** | **`/api/me/fines`** (ЛР 10) | READER | — | 200 | 401, 403 |
+| **GET** | **`/api/reservations?isbn=`** (ЛР 10) | LIBRARIAN, ADMIN | — | 200 | 401, 403, 404 |
+| **GET** | **`/api/fines?cardNumber&unpaid`** (ЛР 10) | LIBRARIAN, ADMIN | — | 200 | 401, 403 |
+| **POST** | **`/api/fines/{id}/pay`** (ЛР 10) | LIBRARIAN, ADMIN | — | 200 | 401, 403, 404, 409 |
+| **GET** | **`/api/reports/fines?year=`** (ЛР 10) | LIBRARIAN, ADMIN | — | 200 | 400, 401, 403 |
+| **GET** | **`/api/admin/audit?username&action&from&to&page&size`** (ЛР 10) | ADMIN | — | 200 | 400, 401, 403 |
 | GET | `/api/books?q&page&size&sort` | все | — | 200 | 400 |
 | GET | `/api/books/search?title&author&yearFrom&yearTo&available` | все | — | 200 | 400 |
 | GET | `/api/books/{isbn}` | все | — | 200 | 400, 404 |
 | POST | `/api/books` | LIBRARIAN, ADMIN | `isbn, title, authors[], year, copies` | 201 | 400, 401, 403, 409 |
 | PUT | `/api/books/{isbn}` | LIBRARIAN, ADMIN | `title, year, copies, version` | 200 | 400, 401, 403, 404, 409 |
-| DELETE | `/api/books/{isbn}` | LIBRARIAN, ADMIN | — | 204 | 401, 403, 404, 409 |
+| DELETE | `/api/books/{isbn}` | LIBRARIAN, ADMIN | — | 204 | 401, 403, 404, 409 (активные выдачи или, с ЛР 10, брони) |
 | **GET** | **`/api/books/{isbn}/details`** | все | — | 200 | 400, 404, 502, 504 |
 | **POST** | **`/api/books/details/batch`** | все | `isbns[]` (1–20) | 200 | 400 |
 | **PUT** | **`/api/books/{isbn}/cover`** | LIBRARIAN, ADMIN | multipart, поле `file` | 204 | 400, 401, 403, 404, 413, 415 |
@@ -532,51 +610,53 @@ docker compose exec -T app wget -qO- --header "Authorization: Bearer $TOKEN" loc
 | **GET** | **`/actuator/metrics`, `/actuator/metrics/{name}?tag=k:v`** (ЛР 9) | ADMIN | — | 200 | 401, 403, 404 |
 | **GET** | **`/actuator/prometheus`** (ЛР 9, порт 9091) | все на порту управления | — | 200 | 401 на основном порту |
 
-Каждый ответ содержит заголовок `X-Request-Id`. Основные сценарии (ответы сняты с контейнера 2026-12-07):
+Каждый ответ содержит заголовок `X-Request-Id`. Основные сценарии ЛР 10 (ответы сняты с контейнера
+2026-12-08, порт 8090 на машине автора; токены получены входом `POST /api/auth/login`):
 
 ```bash
-B=http://localhost:8080
-# 1. Вход администратора → 200
-curl -s -X POST $B/api/auth/login -H 'Content-Type: application/json' -d '{"username":"admin","password":"***"}'
-# {"accessToken":"eyJhbGciOiJIUzI1NiJ9…","tokenType":"Bearer","expiresIn":900,"refreshToken":"…","refreshExpiresIn":604800}
+B=http://localhost:8080          # APP_PORT из .env
+# 1. Читатель бронирует книгу без свободных экземпляров → 201
+curl -s -X POST $B/api/me/reservations -H "Authorization: Bearer $BOB" -H 'Content-Type: application/json' -d '{"isbn":"9780134685991"}'
+# {"id":1,"isbn":"9780134685991","title":"Effective Java","cardNumber":"R-00005","readerName":"Боб Демо","status":"WAITING","createdAt":"2026-12-07T21:19:17.224311965Z","heldUntil":null,"position":1}
 
-# 2. Свой X-Request-Id возвращается и попадает в ошибку → 404
-curl -si $B/api/books/9780000000002 -H 'X-Request-Id: demo-lab9-001'
-# X-Request-Id: demo-lab9-001
-# {"detail":"Книга с ISBN 9780000000002 не найдена в каталоге","instance":"/api/books/9780000000002","status":404,"title":"Not Found","requestId":"demo-lab9-001"}
+# 2. Возврат книги другим читателем → у брони статус HELD, читателю уходит уведомление
+curl -s -X POST $B/api/loans/1/return -H "Authorization: Bearer $LIB"
+curl -s $B/api/me/reservations -H "Authorization: Bearer $BOB"
+# [{"id":1,…,"status":"HELD",…,"heldUntil":"2026-12-10","position":null}]
+#   снято до исправления срока закрепления; сейчас heldUntil = день возврата + 2 (здесь было бы 2026-12-09)
 
-# 3. Некорректный ISBN → 400, строка журнала с тем же requestId
-curl -s $B/api/books/0 -H 'X-Request-Id: check-7'
-# {"detail":"Некорректный ISBN: 0","instance":"/api/books/0","status":400,"title":"Bad Request","requestId":"check-7"}
-docker compose logs app | grep check-7
-# … "message":"GET /api/books/0 400 2 ms requestId=check-7 user=-" …
+# 3. Закреплённый экземпляр другому читателю не выдаётся → 409
+curl -s -X POST $B/api/loans -H "Authorization: Bearer $LIB" -H 'Content-Type: application/json' -d '{"cardNumber":"R-00004","isbn":"9780134685991"}'
+# {"detail":"Свободные экземпляры книги «Effective Java» закреплены за читателями из очереди броней","instance":"/api/loans","status":409,"title":"Conflict","requestId":"…"}
 
-# 4. Сведения Open Library (из контейнера сервис доступен) → 200
-curl -s $B/api/books/9780134685991/details
-# {"publisher":"Addison-Wesley Professional","pages":416,"publishDate":"December 27, 2017","coverUrl":"https://covers.openlibrary.org/b/id/12420356-L.jpg"}
+# 4. Штраф после возврата с просрочкой (11 дней × 5,00 сом)
+curl -s $B/api/me/fines -H "Authorization: Bearer $ALICE"
+# [{"id":1,"loanId":3,"cardNumber":"R-00004","isbn":"9780134685991","title":"Effective Java","daysOverdue":11,"amount":55.00,"accruedOn":"2026-12-07","paidOn":null,"paid":false}]
 
-# 5. Health без токена и readiness с токеном ADMIN (порт управления)
-docker compose exec -T app wget -qO- localhost:9091/actuator/health
-# {"groups":["liveness","readiness"],"status":"UP"}
-docker compose exec -T app wget -qO- --header "Authorization: Bearer $TOKEN" localhost:9091/actuator/health/readiness
-# {"components":{"db":{"details":{"database":"PostgreSQL","validationQuery":"isValid()"},"status":"UP"},"readinessState":{"status":"UP"}},"status":"UP"}
+# 5. Шестое правило → 409
+curl -s -X POST $B/api/loans -H "Authorization: Bearer $LIB" -H 'Content-Type: application/json' -d '{"cardNumber":"R-00004","isbn":"9780134685991"}'
+# {"detail":"У читателя R-00004 есть неоплаченные штрафы — выдача невозможна до оплаты","instance":"/api/loans","status":409,"title":"Conflict","requestId":"…"}
 
-# 6. Метрика выдач
-docker compose exec -T app wget -qO- --header "Authorization: Bearer $TOKEN" localhost:9091/actuator/metrics/library.loans.issued
-# {"availableTags":[{"tag":"category","values":["GUEST","STUDENT","TEACHER"]}],"description":"Количество выданных книг","measurements":[{"statistic":"COUNT","value":6.0}],"name":"library.loans.issued"}
+# 6. Оплата библиотекарем → 200 (читателю — 403, повторно — 409)
+curl -s -X POST $B/api/fines/1/pay -H "Authorization: Bearer $LIB"
+# {"id":1,…,"amount":55.00,"accruedOn":"2026-12-07","paidOn":"2026-12-07","paid":true}
 
-# 7. Prometheus без токена (только порт управления)
-docker compose exec -T app wget -qO- localhost:9091/actuator/prometheus | grep '^library_loans_issued'
-# library_loans_issued_total{category="GUEST"} 1.0
-# library_loans_issued_total{category="STUDENT"} 1.0
-# library_loans_issued_total{category="TEACHER"} 4.0
+# 7. Отчёт по штрафам за год
+curl -s "$B/api/reports/fines?year=2026" -H "Authorization: Bearer $LIB"
+# {"year":2026,"months":[{"month":1,"accrued":0.00,"paid":0.00},…,{"month":12,"accrued":55.00,"paid":55.00}],"totalAccrued":55.00,"totalPaid":55.00}
 
-# 8. Info (ADMIN)
-# {"build":{"artifact":"library","name":"library","time":"2026-12-07T10:26:03.654Z","version":"1.0-SNAPSHOT","group":"kg.course"}}
+# 8. Журнал действий (только ADMIN)
+curl -s "$B/api/admin/audit?action=FINE_PAID" -H "Authorization: Bearer $ADMIN"
+# {"content":[{"id":11,"createdAt":"2026-12-07T21:19:17.885840Z","username":"librarian1","action":"FINE_PAID","entityType":"FINE","entityId":"1","description":"Оплачен штраф 55.00 сом, читатель R-00004, книга «Effective Java»"}],"page":0,"size":20,"totalElements":1,"totalPages":1}
+
+# 9. Метрика отказов из-за штрафов (Actuator, порт управления)
+docker compose exec -T app wget -qO- --header "Authorization: Bearer $ADMIN" "localhost:9091/actuator/metrics/library.loans.rejected?tag=reason:unpaid_fines"
+# {"availableTags":[],"description":"Количество отказов в выдаче","measurements":[{"statistic":"COUNT","value":1.0}],"name":"library.loans.rejected"}
 ```
 
-Все эндпоинты с полными ответами (заголовки и тела, включая ошибки), Actuator и строки журнала —
-[`docs/lab9/API_EXAMPLES.md`](docs/lab9/API_EXAMPLES.md).
+Все эндпоинты с полными ответами (заголовки и тела, включая ошибки), Actuator, веб-страницы —
+[`docs/lab10/API_EXAMPLES.md`](docs/lab10/API_EXAMPLES.md); примеры ЛР 9 (журнал, `X-Request-Id`,
+Prometheus) — там же, разделы 15–17.
 
 ## Формат ошибок
 
@@ -589,11 +669,11 @@ docker compose exec -T app wget -qO- localhost:9091/actuator/prometheus | grep '
 
 | Исключение | Код |
 |---|---|
-| `MethodArgumentNotValidException` (`@Valid`), `IllegalArgumentException` (неверный ISBN, номер билета, **имя файла отчёта вне каталога**), `InvalidSortException`, нечитаемый JSON | 400 |
+| `MethodArgumentNotValidException` (`@Valid`), `IllegalArgumentException` (неверный ISBN, номер билета, имя файла отчёта вне каталога, год отчёта вне 2000–2100, период журнала), `InvalidSortException`, нечитаемый JSON, **нет или неверный параметр запроса** (ЛР 10: по-русски, с `requestId`) | 400 |
 | `AuthenticationException`: нет токена, истёк, чужая подпись, неверный вход, недействительный refresh (+ `WWW-Authenticate: Bearer`) | 401 |
 | `AccessDeniedException`: не та роль, `@PreAuthorize` отказал | 403 |
 | `NotFoundException` (в т. ч. нет обложки, нет файла отчёта, Open Library не знает книгу) | 404 |
-| `BookUnavailableException`, `LimitExceededException`, `OverdueException`, `IllegalStateException`, `ObjectOptimisticLockingFailureException`, `DataIntegrityViolationException` | 409 |
+| `BookUnavailableException` (нет экземпляров, в т. ч. закреплены за бронями), `LimitExceededException`, `OverdueException`, **`UnpaidFinesException`** (ЛР 10, правило 6), **`ReservationException`** (ЛР 10: есть свободные, повтор, > 3), `IllegalStateException` (повторная оплата, книга с бронями), `ObjectOptimisticLockingFailureException` (конфликт версии, в т. ч. двойной возврат), `DataIntegrityViolationException` | 409 |
 | `MaxUploadSizeExceededException` — файл больше 2 МБ (ЛР 7) | 413 |
 | `UnsupportedFileTypeException` — не PNG/JPEG по содержимому (ЛР 7); запрос не `multipart/form-data` | 415 |
 | `ExternalServiceException` — Open Library ответил 5xx/неожиданно или недоступен (ЛР 7) | 502 |
@@ -607,80 +687,90 @@ docker compose exec -T app wget -qO- localhost:9091/actuator/prometheus | grep '
 ## Тесты
 
 ```bash
-./mvnw clean verify     # тесты + отчёт JaCoCo + проверка порога; нужен Docker (Testcontainers)
+./mvnw clean verify     # компиляция с -Xlint:all (ошибка при предупреждении), тесты, JaCoCo, порог 70 % строк
 ```
 
 | Класс | Вид | Тестов | Что проверяет |
 |---|---|---:|---|
-| **`AppPropertiesTest`** (ЛР 9) | `ApplicationContextRunner` | 6 | связывание всех `app.*`, отказ при пустом/коротком секрете, пустом пароле, неверном cron, URL, тайм-ауте; секреты не в `toString` и не в сообщении |
-| **`ProfilesIntegrationTest`** (ЛР 9) | 2 контекста + Testcontainers | 2 | dev: SQL, DEBUG, Swagger 200, graceful 20 с; prod: без SQL, INFO, ECS, Swagger 404 |
-| **`OperationsIntegrationTest`** (ЛР 9) | `@SpringBootTest` + MockMvc + Testcontainers | 15 | health с деталями и без, readiness без Open Library, info, отказы в ProblemDetail, метрики через REST, `X-Request-Id`, requestId в 400/401/403/404, строка журнала, секреты не пишутся |
-| **`ManagementPortIntegrationTest`** (ЛР 9) | `RANDOM_PORT`, `management.server.port=0` | 5 | Actuator только на порту управления, правила безопасности там же, prometheus без токена только там |
-| **`OpenLibraryHealthIndicatorTest`** (ЛР 9) | unit + `MockRestServiceServer` | 5 | UP/DOWN, время ответа, кэш 30 с |
-| **`LoanMetricsTest`** (ЛР 9) | unit + `SimpleMeterRegistry` | 6 | счётчики с нулём, после commit, откат не считается, отказы, Gauge |
+| **`ReservationServiceTest`** (ЛР 10) | unit + Mockito | 16 | правила брони (свободные, повтор, > 3, на руках), закрепление первого + событие, отмена, истечение, место в очереди, запрещённые переходы |
+| **`ReservationIntegrationTest`** (ЛР 10) | `@SpringBootTest` + MockMvc + Testcontainers | 3 | «возврат → закрепление → уведомление только держателю → 409 другому → выдача держателю», истечение, отмена, роли, `available`, удаление книги с бронями |
+| **`FineServiceTest`** (ЛР 10) | unit + Mockito, `@ParameterizedTest` | 12 | ставки категорий, начисление, оплата, 404, повторная, фильтры |
+| **`FineIntegrationTest`** (ЛР 10) | `@SpringBootTest` + Testcontainers | 2 | возврат с просрочкой → штраф → 409 → оплата → выдача; отчёт по месяцам; возврат в срок |
+| **`AuditIntegrationTest`** (ЛР 10) | `@SpringBootTest` + Testcontainers | 1 | все действия и авторы записей, **откат пакетной выдачи — записей нет**, фильтры, 400/403, страница |
+| `AppPropertiesTest` (ЛР 9) | `ApplicationContextRunner` | 6 | связывание всех `app.*`, отказ при пустом/коротком секрете, пустом пароле, неверном cron, URL, тайм-ауте; секреты не в `toString` и не в сообщении |
+| `ProfilesIntegrationTest` (ЛР 9) | 2 контекста + Testcontainers | 2 | dev: SQL, DEBUG, Swagger 200, graceful 20 с; prod: без SQL, INFO, ECS, Swagger 404 |
+| `OperationsIntegrationTest` (ЛР 9) | `@SpringBootTest` + MockMvc + Testcontainers | 15 | health с деталями и без, readiness без Open Library, info, отказы в ProblemDetail, метрики через REST, `X-Request-Id`, requestId в 400/401/403/404, строка журнала, секреты не пишутся |
+| `ManagementPortIntegrationTest` (ЛР 9) | `RANDOM_PORT`, `management.server.port=0` | 5 | Actuator только на порту управления, правила безопасности там же, prometheus без токена только там |
+| `OpenLibraryHealthIndicatorTest` (ЛР 9) | unit + `MockRestServiceServer` | 5 | UP/DOWN, время ответа, кэш 30 с |
+| `LoanMetricsTest` (ЛР 9) | unit + `SimpleMeterRegistry` | 6 | счётчики с нулём, после commit, откат не считается, отказы, Gauge |
 | `OpenLibraryClientTest` | unit + `MockRestServiceServer` | 8 | разбор ответа, 404, 503, тайм-аут, отказ соединения; Timer с `outcome` (ЛР 9) |
 | `OpenLibraryCacheTest` | `@SpringJUnitConfig` + Caffeine | 1 | повтор и повторный 404 — из кэша |
 | `OpenLibraryRetryTest` | `@SpringJUnitConfig` + `@EnableResilientMethods` | 6 | число попыток: успех, 404, 503×3, 503-502-200, тайм-аут, 400 |
 | `BookDetailsServiceTest` | unit + Mockito | 4 | параллельно vs последовательно, отказ и тайм-аут одного ISBN; перенос MDC (ЛР 9) |
 | `BookDetailsControllerTest` | `@WebMvcTest` | 7 | 200/404/502/504, пакет без токена, валидация |
 | `ViewCounterRaceTest` | unit, 50 потоков | 3 | гонка `HashMap` (< 1000), `ConcurrentHashMap` (= 1000) |
-| `LastCopyRaceTest` | `@SpringBootTest` + Testcontainers | 1 | ≤ 1 выдачи последнего экземпляра, 10 раундов |
+| `LastCopyRaceTest` | `@SpringBootTest` + Testcontainers | 2 | ≤ 1 выдачи последнего экземпляра (10 раундов); ЛР 10: двойной возврат — один штраф и одна запись журнала |
 | `CoverServiceTest` | unit | 3 | сигнатуры PNG/JPEG |
 | `CoverThumbnailerTest` | unit | 4 | масштабирование 200 px, испорченный файл |
 | `BookFilesIntegrationTest` | `@SpringBootTest(RANDOM_PORT)` + Testcontainers | 8 | обложки, 415, 404, 413 на Tomcat, импорт, миниатюра в фоне |
 | `OverdueReportServiceTest` | unit + `@TempDir` | 9 | формат отчёта, список, 6 вариантов обхода каталогов |
 | `ReportFilesControllerTest` | `@WebMvcTest` | 4 | список и скачивание, обход, 404 |
-| `SecurityMatrixTest` | `@ParameterizedTest` + `@CsvSource` | 73 | матрица «роль — эндпоинт — код» (+12 строк Actuator, ЛР 9) |
+| `SecurityMatrixTest` | `@ParameterizedTest` + `@CsvSource` | 91 | матрица «роль — эндпоинт — код» (ЛР 10: + журнал, штрафы, брони) |
 | `AuthIntegrationTest` | `@SpringBootTest` + настоящие JWT | 22 | вход, токены, 401/403, владелец выдачи, refresh/logout |
-| `LibraryServiceTest` | unit + Mockito | 14 | бизнес-правила выдачи и возврата; вызовы метрик (ЛР 9) |
+| `LibraryServiceTest` | unit + Mockito | 18 | шесть правил выдачи, возврат, правка и удаление книги с учётом броней (ЛР 10), метрики |
 | `BookControllerTest` | `@WebMvcTest` | 10 | контроллер книг, ProblemDetail |
-| `RepositoryTest` | `@DataJpaTest` + Testcontainers | 20 | репозитории, миграции V1–V7 |
+| `RepositoryTest` | `@DataJpaTest` + Testcontainers | 20 | репозитории, миграции V1–V11 |
 | `LibraryApiIntegrationTest` | `@SpringBootTest` + Testcontainers | 24 | сценарии REST ЛР 3–5 |
 | `EntitiesValidationTest` | unit | 20 | инварианты сущностей |
-| `LibraryLab2Test`, `LibraryTest` | unit | 13 | классы ЛР 1–2 |
-| `WebPagesIntegrationTest` | `@SpringBootTest` + MockMvc + Testcontainers | 24 | каталог, HTMX-фрагменты, формы, PRG, конфликт версий, выдачи, «Мои книги», отчёты, напоминание при загрузке |
+| `WebPagesIntegrationTest` | `@SpringBootTest` + MockMvc + Testcontainers | 25 | каталог, HTMX-фрагменты, формы, PRG, конфликт версий, выдачи, «Мои книги», отчёты, напоминание; ЛР 10: штрафы на страницах и «Отметить оплату» |
 | `WebSecurityIntegrationTest` | `@SpringBootTest(RANDOM_PORT)` | 9 | вход через форму, сессия, CSRF, меню по ролям, страницы 403/404, API без сессии |
 | `WebSocketIntegrationTest` | `@SpringBootTest(RANDOM_PORT)` + STOMP-клиент | 4 | `/topic/loans` после фиксации, читателю тема закрыта, личная очередь только владельцу, `/ws` без входа |
 | `DueSoonNotifierTest` | unit + Mockito | 1 | напоминание только читателю с учётной записью |
 | `JwtRolesConverterTest`, `AdminInitializerTest` | unit | 1 + 3 | роли в JWT, администратор при старте |
-| **Итого** | | **335** | |
+| `BookCsvImporterTest` | unit | 1 | разбор CSV формата ЛР 2 (перенесён из тестов ЛР 1–2) |
+| **Итого** | | **381** | |
 
-Покрытие (JaCoCo): строки **86,7 %**, инструкции 86,5 %, ветви 73,9 %; порог — 60 % по инструкциям и
-ветвям. Отчёт: `target/site/jacoco/index.html`. Open Library в тестах не вызывается
+Покрытие (JaCoCo): строки **90,9 %**, ветви 76,7 %; порог ЛР 10 — **70 % строк** (и 60 % инструкций и
+ветвей). По пакетам: `entity` 90,5 %, `repository` 99,1 %, `service` 91,9 %, `web` 88,1 % строк. Отчёт: `target/site/jacoco/index.html`. Open Library в тестах не вызывается
 (`MockRestServiceServer`, `@MockitoBean`); в surefire заданы тестовые `JWT_SECRET`, `ADMIN_*`, `DB_PASSWORD`.
 
-## Сценарий проверки лабы
+## Сценарий проверки лабы (демонстрация)
 
-Нужен только Docker. 5–10 минут, команды выполняются в папке проекта.
+Это задание 6 методички. Нужен Docker, время — 5–10 минут, команды выполняются в папке проекта.
+Подробная таблица «шаг → команда → ожидаемый результат» — в главе 9 руководства
+[`docs/lab10/LAB10_COMPLETE_GUIDE.md`](docs/lab10/LAB10_COMPLETE_GUIDE.md). Реальные ответы — в
+[`docs/lab10/API_EXAMPLES.md`](docs/lab10/API_EXAMPLES.md), разделы 22–25.
 
-1. **Задание 2 — запуск с нуля.** `cp .env.example .env`, заполнить секреты, `docker compose up --build -d`.
-   `docker compose ps` → `app` и `db` — `(healthy)`, `prometheus` и `grafana` — `Up`.
-2. **Задание 1 — образ.** `docker images library-app` → ≈ 289 МБ. `docker run --rm --entrypoint id
-   library-app` → `uid=10001(spring)`. Изменить любой класс (например, комментарий) и
-   `time docker compose build app` → ≈ 13 с против ≈ 3,5 мин первой сборки; в выводе слои зависимостей —
-   `CACHED`.
-3. **Задание 3 — профиль.** `docker compose logs app | grep 'profile is active'` → `"prod"`;
-   `curl -s -o /dev/null -w '%{http_code}\n' localhost:8080/v3/api-docs` → `404`.
-4. **Задание 4 — конфигурация.** `docker compose run --rm --no-deps -e JWT_SECRET= app` →
-   `APPLICATION FAILED TO START … Property: app.jwt.secret … задайте переменную окружения JWT_SECRET`.
-5. **Задание 5 — Actuator.** `docker compose exec -T app wget -qO- localhost:9091/actuator/health/liveness`
-   → `{"status":"UP"}`; `…/readiness` → `UP`; `…/metrics` без токена → `401`; с токеном ADMIN
-   `…/health` → составляющие `db`, `openLibrary` (`responseTimeMs`), `…/info` → `build.version`.
-6. **Задание 6 — метрики.** Выдать книгу (`POST /api/loans`) и превысить лимит GUEST →
-   `…/metrics/library.loans.issued?tag=category:TEACHER` и `…/library.loans.rejected?tag=reason:limit`
-   выросли; `…/library.loans.active` = число книг на руках.
-7. **Задание 7 — журнал.** `curl -si localhost:8080/api/books/0 -H 'X-Request-Id: check-7'` → заголовок
-   и `requestId` в теле; `docker compose logs app | grep check-7` → JSON-строка
-   `"message":"GET /api/books/0 400 … requestId=check-7 user=-"`.
-8. **Задание 8 — остановка.** В `.env` временно `APP_OPENLIBRARY_BASE_URL=http://10.255.255.1`,
-   `docker compose up -d`; запустить
-   `curl -X POST localhost:8080/api/books/details/batch -H 'Content-Type: application/json' -d '{"isbns":["9785446109149","9785446109606"]}' &`,
-   через секунду `docker compose stop app` → curl получает `200` примерно через 5 с; в журнале
-   `Commencing graceful shutdown` раньше строки запроса, `Graceful shutdown complete` — после. Вернуть
-   `.env`.
-9. **Доп. задание.** <http://localhost:9090/targets> → `library … UP`; Grafana <http://localhost:3000> →
-   «Библиотека — ЛР 9»: 4 графика (RPS, p95, 5xx, выдачи по категориям).
-10. **Итог:** `./mvnw clean verify` → 335 тестов, BUILD SUCCESS.
+1. **Пустая БД.**
+   ```bash
+   cp .env.example .env   # заполнить секреты
+   docker compose up --build -d
+   docker compose ps
+   ```
+   Ожидается: `db` и `app` в состоянии `(healthy)`. Если стек уже запускался, для пустой БД возьмите другое имя проекта Compose: `COMPOSE_PROJECT_NAME=library-demo docker compose up --build -d`.
+2. **Весь REST-сценарий одной командой:** `bash docs/lab10/demo.sh`. Скрипт выполняет шаги 3–7 и печатает код и тело каждого ответа. На шаге с возвратом он ждёт Enter, чтобы вы успели открыть браузер (шаг 5).
+3. **Регистрация и вход.** Регистрируются читатели `alice…` и `bob…` (201), администратор входит и создаёт библиотекаря (201), библиотекарь входит.
+4. **Книга с обложкой и Open Library.** Ожидается:
+   - `POST /api/books` — 201;
+   - `PUT …/cover` — 204, затем `GET …/cover` — 200 `image/png`;
+   - `GET /api/books/9780134685991/details` — 200 со сведениями. Если Open Library недоступна, будет 502 ProblemDetail.
+5. **Бронь и уведомление.**
+   - Книга выдана alice (201), выдача bob — 409 «Нет свободных экземпляров», bob бронирует (201, `WAITING`).
+   - В браузере откройте `http://localhost:8080/login`, войдите как bob и перейдите на «Мои книги», затем нажмите Enter в терминале.
+   - Возврат книги → у bob **сразу всплывает** «Книга «Effective Java» закреплена за вами до … включительно».
+   - Выдача alice — 409 «закреплены за читателями из очереди броней», выдача bob — 201.
+6. **Штраф.**
+   - Возврат просроченной выдачи → `GET /api/me/fines` показывает `daysOverdue: 11`, `amount: 55.00`.
+   - Выдача — 409 «есть неоплаченные штрафы».
+   - Оплата: читатель получает 403, библиотекарь — 200. После этого выдача снова проходит (201).
+   - В браузере: «Мои книги» показывает штраф, «Выдачи» — кнопку «Отметить оплату».
+7. **Отчёты, журнал, метрики, состояние.**
+   - `GET /api/reports/fines?year=2026` — 12 месяцев с итогами.
+   - `GET /api/admin/audit` — записи с пользователями (библиотекарю — 403). Браузер, вход администратора: «Журнал» с фильтрами.
+   - `…/actuator/metrics/library.loans.rejected?tag=reason:unpaid_fines` — `1.0`.
+   - `…/actuator/health/readiness` — `UP`, `…/actuator/info` — версия и время сборки.
+   - Grafana: `http://localhost:3000`.
+8. **Качество:** `./mvnw clean verify` → 381 тест, `BUILD SUCCESS`, «All coverage checks have been met».
 
 ## Решение проблем
 
@@ -702,11 +792,22 @@ docker compose exec -T app wget -qO- localhost:9091/actuator/prometheus | grep '
 | Тесты: `Could not find a valid Docker environment` | Testcontainers не видит Docker: запустить Docker, проверить `docker ps` |
 | `GET …/details` → 502 `Open Library недоступен` при локальном запуске | DNS хоста не разрешает `openlibrary.org` (в контейнере работает): `-Djdk.net.hosts.file` (см. `docs/lab7`) |
 | 401 на всех запросах с токеном | токен истёк (15 мин) — новый `POST /api/auth/login` или `/api/auth/refresh` |
+| `GET …/details` → 502 `Open Library недоступен: UnresolvedAddressException` в Docker | DNS-сервер хоста не разрешает `openlibrary.org` (SERVFAIL); проверить `resolvectl query openlibrary.org`; сменить DNS или показать 502 как обработку отказа внешнего сервиса |
+| Даты выдач «вчерашние» | контейнер в UTC: в `.env` должен быть `TZ=Asia/Bishkek` (ЛР 10, есть в `.env.example`) |
+| 409 «Свободные экземпляры … закреплены за читателями из очереди броней» | экземпляр ждёт держателя брони 3 дня; выдайте его держателю или дождитесь ночного снятия |
+| `DELETE /api/books/{isbn}` → 409 «есть активные брони» | сначала читатели отменяют брони (или они выполняются/истекают) |
+| Сборка падает `warnings found and -Werror specified` | ЛР 10: любое предупреждение компилятора — ошибка; исправьте место из вывода `[WARNING]` |
+| `Rule violated for bundle library: lines covered ratio is …, but expected minimum is 0.70` | новый код без тестов: добавьте тесты |
 
 ## Документация
 
 | Файл | О чём |
 |---|---|
+| [`docs/lab10/LAB10_COMPLETE_GUIDE.md`](docs/lab10/LAB10_COMPLETE_GUIDE.md) | полное руководство ЛР 10: по главе на задание, решения, миграции, тесты, сценарий демонстрации, ограничения |
+| [`docs/lab10/API_EXAMPLES.md`](docs/lab10/API_EXAMPLES.md) | все эндпоинты, Actuator, веб-страницы с реальными ответами (ЛР 10 — разделы 22–27) |
+| [`docs/lab10/LAB10_ANSWERS.md`](docs/lab10/LAB10_ANSWERS.md) | ответы на 10 контрольных вопросов ЛР 10 |
+| [`docs/lab10/demo.sh`](docs/lab10/demo.sh) | скрипт демонстрации через REST |
+| [`docs/lab10/img/ws-hold-notification.jpg`](docs/lab10/img/ws-hold-notification.jpg) | снимок уведомления о закреплении брони |
 | [`docs/lab9/LAB9_COMPLETE_GUIDE.md`](docs/lab9/LAB9_COMPLETE_GUIDE.md) | полное руководство ЛР 9: по главе на задание, решения, замеры, тесты |
 | [`docs/lab9/API_EXAMPLES.md`](docs/lab9/API_EXAMPLES.md) | все эндпоинты, Actuator, журнал и веб-страницы с реальными ответами |
 | [`docs/lab9/LAB9_ANSWERS.md`](docs/lab9/LAB9_ANSWERS.md) | ответы на контрольные вопросы ЛР 9 |
@@ -745,7 +846,8 @@ docker compose exec -T app wget -qO- localhost:9091/actuator/prometheus | grep '
 | 6 | Spring Security и JWT | [`JAVA_LAB_6`](https://github.com/Atambek07/JAVA_LAB_6) |
 | 7 | Внешние сервисы, многопоточность, файлы, фоновые задачи | [`JAVA_LAB_7`](https://github.com/Atambek07/JAVA_LAB_7) |
 | 8 | Веб-интерфейс Thymeleaf + HTMX, WebSocket | [`JAVA_LAB_8`](https://github.com/Atambek07/JAVA_LAB_8) |
-| **9** | **Docker, Compose, профили, Actuator, метрики, журналирование** | [`JAVA_LAB_9`](https://github.com/Atambek07/JAVA_LAB_9) |
+| 9 | Docker, Compose, профили, Actuator, метрики, журналирование | [`JAVA_LAB_9`](https://github.com/Atambek07/JAVA_LAB_9) |
+| **10** | **Итоговый проект: бронирование, штрафы, журнал действий, качество, демонстрация** | [`JAVA_LAB_10`](https://github.com/Atambek07/JAVA_LAB_10) |
 
 ## Автор
 

@@ -26,7 +26,7 @@
 | `web` | представление | REST-контроллеры, DTO и их валидация, страницы Thymeleaf, ProblemDetail | `LoanController`, `FineController`, `AdminController`, `LoansPageController`, `AuditPageController`, `ApiExceptionHandler` |
 | `config` | инфраструктура | безопасность (две цепочки фильтров), JWT, WebSocket, `AppProperties`, `Clock`, пулы потоков, OpenAPI | `SecurityConfig`, `WebSocketConfig`, `AppProperties`, `LibraryConfig` |
 
-Правило ЛР 10 (задание 4): контроллеры работают только с сервисами. Проверка: `grep -rn "import kg.course.library.repository" src/main/java/kg/course/library/web` — пусто (для отчётов есть `ReportService`).
+Правило ЛР 10 (задание 4): контроллеры работают только с сервисами. Проверка: `grep -rn "import kg.course.library.repository" src/main/java/kg/course/library/web` находит одну строку — `ReportController` импортирует record `BookStat`. Это DTO-проекция строки отчёта (тип возвращаемого значения `ReportService.topBooks`), а не репозиторий: ни один контроллер не вызывает методы `*Repository`, для отчётов есть `ReportService`.
 
 ## 2. Как проходит запрос POST /api/loans
 
@@ -45,6 +45,10 @@
 **Сервисный слой:** правила, которые зависят от нескольких строк или от времени — лимит книг категории, просрочки, неоплаченные штрафы, свободные экземпляры с учётом закреплений, одна активная бронь на книгу и не более трёх всего, срок закрепления 3 дня.
 
 **Почему дублируется.** Сервис даёт понятное сообщение и правильный код (409 с текстом), а БД — последний рубеж: от гонок двух транзакций (`DataIntegrityViolationException` → 409 в `ApiExceptionHandler`), от ошибок в коде и от записи данных мимо приложения (SQL-консоль, миграции).
+
+Не каждое правило можно выразить ограничением БД. Для них защиту от гонок дают блокировки:
+- лимит «не более 3 активных броней» — блокировка строки читателя (`ReaderRepository.findForUpdate`, `SELECT … FOR UPDATE`) в `ReservationService.reserve`;
+- повторный возврат выдачи, повторная оплата штрафа, отмена брони одновременно с выдачей по ней — оптимистическая блокировка `@Version` у `Loan`, `Fine`, `Reservation` (миграция V11): второе изменение получает 409, а не перезаписывает первое (тест `LastCopyRaceTest.twoConcurrentReturnsOfSameLoan_oneFineOneAuditEntry`).
 
 ## 4. Почему для денег BigDecimal, а не double
 

@@ -12,6 +12,9 @@
 ![Tests 385](https://img.shields.io/badge/tests-385%20passed-brightgreen)
 ![Coverage 91.0%](https://img.shields.io/badge/line%20coverage-91.0%25-brightgreen)
 [![Release](https://img.shields.io/github/v/release/Atambek07/JAVA_LAB_10?label=release)](https://github.com/Atambek07/JAVA_LAB_10/releases/latest)
+[![Demo](https://img.shields.io/badge/demo-GitHub%20Pages-7a3b1d)](https://atambek07.github.io/JAVA_LAB_10/)
+
+**Демо-страница со скриншотами работы приложения:** <https://atambek07.github.io/JAVA_LAB_10/>
 
 ## Содержание
 

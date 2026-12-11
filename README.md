@@ -692,8 +692,7 @@ curl -s -X POST $B/api/me/reservations -H "Authorization: Bearer $BOB" -H 'Conte
 # 2. Возврат книги другим читателем → у брони статус HELD, читателю уходит уведомление
 curl -s -X POST $B/api/loans/1/return -H "Authorization: Bearer $LIB"
 curl -s $B/api/me/reservations -H "Authorization: Bearer $BOB"
-# [{"id":1,…,"status":"HELD",…,"heldUntil":"2026-12-10","position":null}]
-#   снято до исправления срока закрепления; сейчас heldUntil = день возврата + 2 (здесь было бы 2026-12-09)
+# [{"id":1,…,"status":"HELD",…,"heldUntil":"2026-12-09","position":null}]   (день возврата + 2)
 
 # 3. Закреплённый экземпляр другому читателю не выдаётся → 409
 curl -s -X POST $B/api/loans -H "Authorization: Bearer $LIB" -H 'Content-Type: application/json' -d '{"cardNumber":"R-00004","isbn":"9780134685991"}'

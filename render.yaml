@@ -3,6 +3,7 @@
 databases:
   - name: library-db
     plan: free
+    region: frankfurt   # тот же регион, что у сервиса: внутренний адрес БД работает только внутри региона
     databaseName: library
     user: library
     postgresMajorVersion: "17"

@@ -40,6 +40,7 @@
     <p>Spring Boot 4.1 · Java 21 · PostgreSQL 17 · Thymeleaf + HTMX · WebSocket · Docker Compose.
        Каталог книг, выдачи, бронирование с очередью, штрафы за просрочку, журнал действий, роли и JWT.</p>
     <div class="links">
+      <a href="https://library-5bap.onrender.com/books">Открыть приложение</a>
       <a href="https://github.com/Atambek07/JAVA_LAB_10">Исходный код</a>
       <a href="https://github.com/Atambek07/JAVA_LAB_10/releases/latest">Релиз</a>
       <a href="https://github.com/Atambek07/JAVA_LAB_10/blob/main/docs/lab10/LAB10_COMPLETE_GUIDE.md">Полное руководство</a>
@@ -48,8 +49,8 @@
 </header>
 <main>
   <h2>Что это</h2>
-  <p class="lead">Это страница с демонстрацией. Само приложение — серверное (Java + PostgreSQL), поэтому на GitHub Pages
-    оно не работает: ниже скриншоты реального запуска (<code>docker compose up --build</code>, профиль prod, 2026-12-08)
+  <p class="lead">Это страница с демонстрацией. Живое приложение работает на Render: <a href="https://library-5bap.onrender.com/books">library-5bap.onrender.com</a>
+    (после простоя первый заход ждёт около минуты). Ниже скриншоты реального запуска (<code>docker compose up --build</code>, профиль prod, 2026-12-08)
     по сценарию демонстрации. Запустить у себя — раздел «Как запустить».</p>
   <ul class="facts">
     <li><b>Бронирование:</b> нет свободных экземпляров — читатель встаёт в очередь; при возврате книга закрепляется за первым на 3 дня, ему сразу приходит уведомление по WebSocket.</li>

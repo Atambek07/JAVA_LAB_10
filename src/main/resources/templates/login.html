@@ -30,6 +30,13 @@
             </form>
             <p class="hint auth-alt">Нет учётной записи? <a th:href="@{/register}">Зарегистрироваться как читатель</a>.
                 Библиотекаря создаёт администратор.</p>
+            <!--/* профиль demo (живой стенд): публичные демо-учётки, чтобы сразу проверить бронь */-->
+            <div class="alert info demo-accounts" th:if="${@environment.matchesProfiles('demo')}">
+                <p><strong>Демо-учётки</strong>, пароль <code th:text="${@environment.getProperty('app.demo.password')}">Demo12345</code>:</p>
+                <p><code>reader</code> — читатель: у книги «Чистый код» нет свободных экземпляров, её можно забронировать;
+                    <code>reader2</code> — читатель, у которого эта книга на руках;
+                    <code>librarian</code> — библиотекарь: возврат книги закрепит её за первым в очереди.</p>
+            </div>
         </div>
     </section>
 </main>

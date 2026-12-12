@@ -20,7 +20,10 @@ services:
       - key: PORT
         value: "8080"
       - key: SPRING_PROFILES_ACTIVE
-        value: prod
+        value: prod,demo
+      # профиль demo: учётки librarian, reader, reader2 с этим паролем — публичные, показаны на странице входа
+      - key: DEMO_PASSWORD
+        value: Demo12345
       - key: TZ
         value: Asia/Bishkek
       # бесплатный инстанс — 512 МБ: явный предел кучи вместо 75 % из Dockerfile

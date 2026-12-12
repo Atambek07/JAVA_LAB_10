@@ -33,7 +33,9 @@ public record AppProperties(
         @Valid @NotNull Storage storage,
         @Valid @NotNull Reports reports,
         @Valid @NotNull Notifications notifications,
-        @Valid @NotNull Reservations reservations) {
+        @Valid @NotNull Reservations reservations,
+        // демо-данные для живого стенда: задаются только в профиле demo, без него null
+        @Valid Demo demo) {
 
     /** ЛР 6: подпись JWT и время жизни токенов. */
     public record Jwt(
@@ -109,6 +111,22 @@ public record AppProperties(
         @AssertTrue(message = "неверное cron-выражение Spring (сек мин час день месяц день_недели)")
         public boolean isDueSoonCronValid() {
             return dueSoonCron == null || CronExpression.isValidExpression(dueSoonCron);
+        }
+    }
+
+    /** Профиль demo: пароль демо-учёток (DEMO_PASSWORD) и расписание восстановления демо-состояния. */
+    public record Demo(
+            @NotBlank(message = "задайте переменную окружения DEMO_PASSWORD") String password,
+            @NotBlank String restoreCron) {
+
+        @AssertTrue(message = "неверное cron-выражение Spring (сек мин час день месяц день_недели)")
+        public boolean isRestoreCronValid() {
+            return restoreCron == null || CronExpression.isValidExpression(restoreCron);
+        }
+
+        @Override
+        public String toString() {
+            return "Demo[password=***, restoreCron=" + restoreCron + "]";
         }
     }
 }

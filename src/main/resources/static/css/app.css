@@ -115,6 +115,9 @@ button:disabled { opacity: .55; cursor: default; }
 .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; border: 1px solid; border-left-width: 4px; }
 .alert p { margin: 0; }
 .alert.error { color: #8c1d17; border-color: #f0c4c0; border-left-color: var(--danger); background: var(--danger-tint); }
+.alert.info { color: var(--ink); border-color: var(--rule); border-left-color: var(--brass); background: var(--brass-tint); }
+.demo-accounts { margin-top: 16px; }
+.demo-accounts p + p { margin-top: 8px; }
 .alert.success { color: #14593a; border-color: #bfe3cd; border-left-color: var(--ok); background: var(--ok-tint); }
 .hint { color: var(--muted); font-size: .92rem; }
 

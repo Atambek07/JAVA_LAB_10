@@ -12,14 +12,11 @@
 ![Tests 385](https://img.shields.io/badge/tests-385%20passed-brightgreen)
 ![Coverage 91.0%](https://img.shields.io/badge/line%20coverage-91.0%25-brightgreen)
 [![Release](https://img.shields.io/github/v/release/Atambek07/JAVA_LAB_10?label=release)](https://github.com/Atambek07/JAVA_LAB_10/releases/latest)
-[![Demo](https://img.shields.io/badge/demo-GitHub%20Pages-7a3b1d)](https://atambek07.github.io/JAVA_LAB_10/)
 
 [![Live](https://img.shields.io/badge/live-Render-46E3B7)](https://library-5bap.onrender.com/books)
 
 **Живое приложение:** <https://library-5bap.onrender.com/books> — регистрация, вход, каталог, бронь работают как локально (бесплатный тариф Render: после 15 минут простоя сервис засыпает, первый заход ждёт около минуты).
 Деплой описан в [`render.yaml`](render.yaml); пароль администратора — в Render → `library` → Environment → `ADMIN_PASSWORD`.
-
-**Демо-страница со скриншотами:** <https://atambek07.github.io/JAVA_LAB_10/>
 
 ## Содержание
 

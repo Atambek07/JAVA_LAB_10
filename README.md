@@ -9,13 +9,15 @@
 ![Docker Compose](https://img.shields.io/badge/Docker%20Compose-ready-2496ED?logo=docker)
 ![Prometheus](https://img.shields.io/badge/Prometheus-v3.5-E6522C?logo=prometheus)
 ![Grafana](https://img.shields.io/badge/Grafana-12.1-F46800?logo=grafana)
-![Tests 385](https://img.shields.io/badge/tests-385%20passed-brightgreen)
+![Tests 387](https://img.shields.io/badge/tests-387%20passed-brightgreen)
+[![CI](https://github.com/Atambek07/JAVA_LAB_10/actions/workflows/ci.yml/badge.svg)](https://github.com/Atambek07/JAVA_LAB_10/actions/workflows/ci.yml)
 ![Coverage 91.0%](https://img.shields.io/badge/line%20coverage-91.0%25-brightgreen)
 [![Release](https://img.shields.io/github/v/release/Atambek07/JAVA_LAB_10?label=release)](https://github.com/Atambek07/JAVA_LAB_10/releases/latest)
 
 [![Live](https://img.shields.io/badge/live-Render-46E3B7)](https://library-5bap.onrender.com/books)
 
 **Живое приложение:** <https://library-5bap.onrender.com/books> — регистрация, вход, каталог, бронь работают как локально (бесплатный тариф Render: после 15 минут простоя сервис засыпает, первый заход ждёт около минуты).
+Готовые демо-учётки (пароль `Demo12345`, показан и на странице входа): `reader` — сразу может забронировать «Чистый код», у которого нет свободных экземпляров; `reader2` — держит эту книгу; `librarian` — возврат закрепит книгу за первым в очереди.
 Деплой описан в [`render.yaml`](render.yaml); пароль администратора — в Render → `library` → Environment → `ADMIN_PASSWORD`.
 
 ## Содержание
@@ -73,7 +75,7 @@ Prometheus и Grafana.
 | 1. Бронирование | Если свободных экземпляров нет, читатель бронирует книгу: `POST /api/me/reservations` или кнопка «Забронировать» на карточке. Не более 1 активной брони на книгу и 3 всего. Брони стоят в очереди по времени создания. При возврате экземпляр закрепляется за первым в очереди на 3 дня (день возврата и ещё два), выдать его другому нельзя. Читатель получает уведомление в личную очередь WebSocket. Ночная задача (01:00) снимает истёкшие закрепления и передаёт книгу следующему. Читатель может отменить бронь, библиотекарь видит очереди | `entity/Reservation.java`, `service/ReservationService.java`, `ReservationExpiryJob`, `ReservationNotifier`, `web/MeController.java`, `ReservationController.java`, `CatalogPageController.java`, `V8__reservations.sql` | `ReservationServiceTest` (16), `ReservationIntegrationTest`; демонстрация, шаг 5 |
 | 2. Штрафы | При возврате с просрочкой начисляется штраф: ставка за день (STUDENT 5, TEACHER 3, GUEST 10 сом) задана в `ReaderCategory`, в БД `numeric(10,2)`, в Java `BigDecimal`. **Шестое правило выдачи:** при неоплаченных штрафах выдача отклоняется с 409. Оплату отмечает библиотекарь: `POST /api/fines/{id}/pay`. Читатель видит штрафы на «Мои книги». Отчёт `GET /api/reports/fines?year=` строится одним SQL-запросом с `GROUP BY` по месяцам | `entity/Fine.java`, `ReaderCategory.java`, `service/FineService.java`, `LibraryService.java`, `repository/ReportRepository.java`, `web/FineController.java`, `V9__fines.sql` | `FineServiceTest` (12), `FineIntegrationTest`; демонстрация, шаг 6 |
 | 3. Журнал действий | Таблица `audit_log` (время, пользователь, действие, тип и id объекта, описание) для 7 действий. Запись идёт **в той же транзакции**, что и действие (`Propagation.MANDATORY`): откат действия откатывает и запись. Журнал доступен администратору: `GET /api/admin/audit` и страница `/admin/audit` с фильтрами по пользователю, действию и периоду и с пагинацией | `entity/AuditEntry.java`, `service/AuditService.java`, `web/AdminController.java`, `AuditPageController.java`, `templates/admin/audit.html`, `V10__audit_log.sql` | `AuditIntegrationTest` (откат пакетной выдачи — записей нет) |
-| 4. Качество | `./mvnw verify` зелёный: 385 тестов, покрыто **91,0 %** строк при пороге 70 %. Сборка с `-Xlint:all` + `failOnWarning`, предупреждений нет. Пакеты строго `entity`, `repository`, `service`, `web`, `config`; контроллеры не обращаются к репозиториям. Все ошибки возвращаются в формате ProblemDetail с `requestId` | `pom.xml`, `ApiExceptionHandler.java`, `ReportService.java` | `./mvnw clean verify` |
+| 4. Качество | `./mvnw verify` зелёный: 387 тестов, покрыто **91,0 %** строк при пороге 70 %. Сборка с `-Xlint:all` + `failOnWarning`, предупреждений нет. Пакеты строго `entity`, `repository`, `service`, `web`, `config`; контроллеры не обращаются к репозиториям. Все ошибки возвращаются в формате ProblemDetail с `requestId` | `pom.xml`, `ApiExceptionHandler.java`, `ReportService.java` | `./mvnw clean verify` |
 | 5. Документация | этот README; [`docs/lab10/`](docs/lab10/) | — | раздел «Документация» |
 | 6. Демонстрация | Сценарий проверен на пустой БД после `docker compose up --build`. Скрипт `docs/lab10/demo.sh` проходит все шаги через REST, уведомление показывается в браузере | `docs/lab10/demo.sh`, `docs/lab10/LAB10_COMPLETE_GUIDE.md` (глава 9) | раздел «Сценарий проверки лабы» |
 
@@ -292,6 +294,8 @@ library/
 ├── .dockerignore                   # ЛР 9: target, IDE, .env, .git, docs, storage
 ├── compose.yaml                    # ЛР 9: db + app + prometheus + grafana, healthcheck, тома, name: library-lab10, TZ=Asia/Bishkek
 ├── .env.example                    # ЛР 9: все переменные окружения с описанием (.env — не в git)
+├── render.yaml                     # деплой на Render: приложение + PostgreSQL, профили prod,demo
+├── .github/workflows/ci.yml        # CI: ./mvnw verify на каждый push и pull request
 ├── mvnw, mvnw.cmd, .mvn/wrapper/   # ЛР 9: Maven Wrapper (Maven 3.9.11)
 ├── pom.xml                         # зависимости, build-info, -Xlint:all + failOnWarning, JaCoCo ≥ 70 % строк
 ├── monitoring/
@@ -508,7 +512,7 @@ export JAVA_HOME=/path/to/jdk-21
 **6. Тесты**
 
 ```bash
-./mvnw clean verify     # 385 тестов, JaCoCo (строки ≥ 70 %); нужен запущенный Docker (Testcontainers)
+./mvnw clean verify     # 387 тестов, JaCoCo (строки ≥ 70 %); нужен запущенный Docker (Testcontainers)
 ```
 
 **7. Остановка**
@@ -533,6 +537,8 @@ docker compose down     # удалить контейнеры, тома оста
 | `APP_OVERDUE_CRON` → `app.reports.overdue-cron` | нет | `0 0 8 * * *` | отчёт о просрочках (cron Spring) |
 | `APP_DUE_SOON_CRON` → `app.notifications.due-soon-cron` | нет | `0 0 9 * * *` | напоминания читателям |
 | **`APP_RESERVATION_EXPIRY_CRON`** → `app.reservations.expiry-cron` (ЛР 10) | нет | `0 0 1 * * *` | снятие истёкших закреплений броней |
+| `DEMO_PASSWORD` → `app.demo.password` | **да** в профиле `demo` | — | пароль публичных демо-учёток живого стенда |
+| `APP_DEMO_RESTORE_CRON` → `app.demo.restore-cron` | нет | `0 0 3 * * *` | ночное восстановление демо-состояния (профиль `demo`) |
 | **`app.reservations.hold-days`** (ЛР 10) | — | `3` | срок закрепления: день возврата и ещё `hold-days − 1` дней (1–30) |
 | **`TZ`** (ЛР 10, Compose) | нет | `Asia/Bishkek` | часовой пояс приложения в контейнере: «сегодня» для выдач, сроков и штрафов |
 | `APP_OPENLIBRARY_BASE_URL` → `app.openlibrary.base-url` | нет | `https://openlibrary.org` | адрес Open Library |
@@ -549,6 +555,8 @@ docker compose down     # удалить контейнеры, тома оста
 
 Все параметры `app.*` проверяются при старте (`AppProperties`): неверное значение — приложение не
 стартует и пишет имя параметра и причину. Значения секретов в документации не приводятся.
+
+**Профиль `demo`** (только живой стенд, `SPRING_PROFILES_ACTIVE=prod,demo`): `DemoDataInitializer` создаёт учётки `librarian`, `reader`, `reader2` и книгу «Чистый код» (1 экземпляр, выдан `reader2`), на странице входа показывает учётки; каждую ночь восстанавливает это состояние (выдача с подходящим сроком возвращается заранее, без штрафа). Локально и в Compose не включается.
 
 **Профили.** `dev` (по умолчанию): SQL в журнал, DEBUG для `kg.course.library`, Swagger, шаблоны без
 кэша, Actuator на 8080. `prod` (контейнер): без SQL, INFO, без Swagger и `/v3/api-docs`, JSON-журнал,
@@ -604,6 +612,8 @@ Actuator на 9091 с `prometheus`. Профиль prod предназначен
 | `bob<SUFFIX>` (GUEST) | READER | `Demo12345` | `POST /api/auth/register` |
 
 Читатели R-00001…R-00003 из начальных данных (V2) учётных записей не имеют.
+
+На живом стенде (Render, профиль `demo`) учётки уже есть: `librarian`, `reader`, `reader2`, пароль `Demo12345`.
 
 **Как получить токен:**
 
@@ -802,7 +812,8 @@ Prometheus) — там же, разделы 15–17.
 | `DueSoonNotifierTest` | unit + Mockito | 1 | напоминание только читателю с учётной записью |
 | `JwtRolesConverterTest`, `AdminInitializerTest` | unit | 1 + 3 | роли в JWT, администратор при старте |
 | `BookCsvImporterTest` | unit | 1 | разбор CSV формата ЛР 2 (перенесён из тестов ЛР 1–2) |
-| **Итого** | | **385** | |
+| `DemoDataInitializerIntegrationTest` | `@SpringBootTest` + профиль `demo` + Testcontainers | 2 | демо-учётки и выданная книга при старте, блок на странице входа, настоящий вход `reader` и бронь, повторное восстановление без дублей, досрочный возврат без штрафа |
+| **Итого** | | **387** | |
 
 Покрытие (JaCoCo): строки **91,0 %**, ветви 76,6 %; порог ЛР 10 — **70 % строк** (и 60 % инструкций и
 ветвей). По пакетам: `entity` 90,8 %, `repository` 99,1 %, `service` 91,9 %, `web` 88,4 % строк. Отчёт: `target/site/jacoco/index.html`. Open Library в тестах не вызывается
@@ -846,7 +857,7 @@ Prometheus) — там же, разделы 15–17.
    - `…/actuator/metrics/library.loans.rejected?tag=reason:unpaid_fines` — `1.0`.
    - `…/actuator/health/readiness` — `UP`, `…/actuator/info` — версия и время сборки.
    - Grafana: `http://localhost:3000`.
-8. **Качество:** `./mvnw clean verify` → 385 тестов, `BUILD SUCCESS`, «All coverage checks have been met».
+8. **Качество:** `./mvnw clean verify` → 387 тестов, `BUILD SUCCESS`, «All coverage checks have been met».
 
 ## Решение проблем
 

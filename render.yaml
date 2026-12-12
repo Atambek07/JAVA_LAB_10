@@ -1,0 +1,45 @@
+# Деплой на Render (Blueprint): приложение из Dockerfile + бесплатная PostgreSQL.
+# Секреты JWT_SECRET и ADMIN_PASSWORD Render генерирует сам; смотреть — в Dashboard → library → Environment.
+databases:
+  - name: library-db
+    plan: free
+    databaseName: library
+    user: library
+    postgresMajorVersion: "17"
+
+services:
+  - type: web
+    name: library
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/books
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: TZ
+        value: Asia/Bishkek
+      # бесплатный инстанс — 512 МБ: явный предел кучи вместо 75 % из Dockerfile
+      - key: JAVA_TOOL_OPTIONS
+        value: "-Xmx256m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC -Xss512k"
+      - key: APP_STORAGE_DIR
+        value: /app/storage
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_HOST
+        fromDatabase: { name: library-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: library-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: library-db, property: database }
+      - key: DB_USER
+        fromDatabase: { name: library-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: library-db, property: password }

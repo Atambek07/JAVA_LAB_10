@@ -1,0 +1,3008 @@
+{
+  "info": {
+    "name": "Library — ЛР 10 (задания 1–6)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Запросы по заданиям ЛР 10 к контейнеру docker compose ({{baseUrl}}, профиль prod). Bearer {{adminToken}} — на уровне коллекции, у запросов читателей и библиотекаря свои токены. Перед папкой «Задание 2» один раз выполни команду из её описания (создаёт просроченную выдачу в БД: через API выдать книгу «в прошлом» нельзя). Запускать целиком (Run collection)."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{adminToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "exec": [
+          "if (!pm.collectionVariables.get('runId') || pm.info.requestName.startsWith('00')) {",
+          "  pm.collectionVariables.set('runId', String(Date.now() % 100000).padStart(5, '0'));",
+          "}"
+        ],
+        "type": "text/javascript"
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "exec": [
+          "const html = pm.response.text();",
+          "const m = html.match(/<meta name=\"_csrf\" content=\"([^\"]+)\"/) || html.match(/name=\"_csrf\" value=\"([^\"]+)\"/);",
+          "if (m) pm.collectionVariables.set('csrf', m[1]);"
+        ],
+        "type": "text/javascript"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "libToken",
+      "value": ""
+    },
+    {
+      "key": "readerAToken",
+      "value": ""
+    },
+    {
+      "key": "readerACard",
+      "value": ""
+    },
+    {
+      "key": "readerBToken",
+      "value": ""
+    },
+    {
+      "key": "readerBCard",
+      "value": ""
+    },
+    {
+      "key": "finesToken",
+      "value": ""
+    },
+    {
+      "key": "finesCard",
+      "value": ""
+    },
+    {
+      "key": "csrf",
+      "value": ""
+    },
+    {
+      "key": "resIsbn",
+      "value": ""
+    },
+    {
+      "key": "res2Isbn",
+      "value": ""
+    },
+    {
+      "key": "loanA",
+      "value": ""
+    },
+    {
+      "key": "loanB",
+      "value": ""
+    },
+    {
+      "key": "resB",
+      "value": ""
+    },
+    {
+      "key": "resB2",
+      "value": ""
+    },
+    {
+      "key": "lateLoan",
+      "value": ""
+    },
+    {
+      "key": "fineId",
+      "value": ""
+    },
+    {
+      "key": "fineAmount",
+      "value": ""
+    },
+    {
+      "key": "auditBefore",
+      "value": ""
+    },
+    {
+      "key": "lim1Isbn",
+      "value": ""
+    },
+    {
+      "key": "lim2Isbn",
+      "value": ""
+    },
+    {
+      "key": "lim3Isbn",
+      "value": ""
+    },
+    {
+      "key": "lim4Isbn",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Подготовка",
+      "description": "Токен админа, библиотекарь, читатели A (TEACHER, лимит 10 выдач) и B (STUDENT), постоянный читатель lab10_fines и книга для штрафов.",
+      "item": [
+        {
+          "name": "00 Вход админа",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Токен ADMIN (логин и пароль из окружения).",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('adminToken', pm.response.json().accessToken);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "01 Библиотекарь",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/librarians",
+            "description": "Им отмечаем оплату штрафа и смотрим очереди.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"lib10_{{runId}}\",\n  \"password\": \"Lab10pass123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Вход библиотекаря",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Токен LIBRARIAN.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"lib10_{{runId}}\",\n  \"password\": \"Lab10pass123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('libToken', pm.response.json().accessToken);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "03a Регистрация: читатель A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "description": "Читатель категории TEACHER.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"lab10_a_{{runId}}\",\n  \"password\": \"Lab10pass123\",\n  \"fullName\": \"Читатель ЛР10 (читатель A)\",\n  \"category\": \"TEACHER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "03b Вход: читатель A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Токен READER; номер билета — из GET /api/me.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"lab10_a_{{runId}}\",\n  \"password\": \"Lab10pass123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('readerAToken', pm.response.json().accessToken);",
+                  "pm.sendRequest({url: pm.variables.replaceIn('{{baseUrl}}/api/me'), header: {Authorization: 'Bearer ' + pm.response.json().accessToken}},",
+                  "  (e, r) => pm.collectionVariables.set('readerACard', r.json().cardNumber));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "04a Регистрация: читатель B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "description": "Читатель категории STUDENT.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"lab10_b_{{runId}}\",\n  \"password\": \"Lab10pass123\",\n  \"fullName\": \"Читатель ЛР10 (читатель B)\",\n  \"category\": \"STUDENT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "04b Вход: читатель B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Токен READER; номер билета — из GET /api/me.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"lab10_b_{{runId}}\",\n  \"password\": \"Lab10pass123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('readerBToken', pm.response.json().accessToken);",
+                  "pm.sendRequest({url: pm.variables.replaceIn('{{baseUrl}}/api/me'), header: {Authorization: 'Bearer ' + pm.response.json().accessToken}},",
+                  "  (e, r) => pm.collectionVariables.set('readerBCard', r.json().cardNumber));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "05a Регистрация: читатель для штрафов",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "description": "Читатель категории STUDENT.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"lab10_fines\",\n  \"password\": \"Lab10pass123\",\n  \"fullName\": \"Читатель ЛР10 (читатель для штрафов)\",\n  \"category\": \"STUDENT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201/409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "05b Вход: читатель для штрафов",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Токен READER; номер билета — из GET /api/me.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"lab10_fines\",\n  \"password\": \"Lab10pass123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('finesToken', pm.response.json().accessToken);",
+                  "pm.sendRequest({url: pm.variables.replaceIn('{{baseUrl}}/api/me'), header: {Authorization: 'Bearer ' + pm.response.json().accessToken}},",
+                  "  (e, r) => pm.collectionVariables.set('finesCard', r.json().cardNumber));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 Книга для штрафов (постоянная)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "description": "ISBN фиксирован: на него ссылается команда psql из задания 2. 409 — уже есть.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"9789990010101\",\n  \"title\": \"Штрафная книга\",\n  \"authors\": [\n    \"Автор ЛР10\"\n  ],\n  \"year\": 2020,\n  \"copies\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201/409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Задание 1. Бронирование книг",
+      "description": "ReservationService: бронь только при нехватке свободных экземпляров, ≤ 1 активной на книгу и ≤ 3 всего; очередь по времени создания; при возврате экземпляр закрепляется (HELD) за первым в очереди на app.reservations.hold-days=3 дня, выдать другому нельзя; уведомление ReservationNotifier → /user/queue/notifications (AFTER_COMMIT); ReservationExpiryJob (cron app.reservations.expiry-cron) снимает истёкшие закрепления и передаёт книгу следующему. Уведомление видно в браузере на /me/loans читателя B во время 1.8 (Runner WebSocket не проверяет). Тесты: ReservationServiceTest (правила), ReservationIntegrationTest (возврат — закрепление — выдача).",
+      "item": [
+        {
+          "name": "1.0 Книга с одним экземпляром",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "description": "Уникальный ISBN на прогон.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{resIsbn}}\",\n  \"title\": \"Бронь ЛР10 {{runId}}\",\n  \"authors\": [\n    \"Автор ЛР10\"\n  ],\n  \"year\": 2024,\n  \"copies\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('resIsbn', '9789' + pm.collectionVariables.get('runId') + String(Math.floor(Math.random()*10000)).padStart(4,'0'));"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.1 Бронь при свободном экземпляре → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/me/reservations",
+            "description": "Бронировать можно только книгу без свободных экземпляров.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{readerBToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{resIsbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));",
+                  "pm.test('ProblemDetail', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('problem+json'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.2 Выдача последнего экземпляра читателю A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/loans",
+            "description": "Свободных экземпляров больше нет.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cardNumber\": \"{{readerACard}}\",\n  \"isbn\": \"{{resIsbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('loanA', pm.response.json().id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.3 Читатель B бронирует → 201, место 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/me/reservations",
+            "description": "Бронь WAITING, position = 1 в очереди.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{readerBToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{resIsbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('resB', pm.response.json().id);",
+                  "pm.test('WAITING, position 1', () => { const r = pm.response.json(); pm.expect(r.status).to.eql('WAITING'); pm.expect(r.position).to.eql(1); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.4 Вторая бронь той же книги → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/me/reservations",
+            "description": "Не более одной активной брони на книгу.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{readerBToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{resIsbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));",
+                  "pm.test('ProblemDetail', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('problem+json'));",
+                  "pm.test('detail: «уже есть активная бронь»', () => pm.expect(pm.response.json().detail).to.include('уже есть активная бронь'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.5 Бронь книги, которая у тебя на руках → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/me/reservations",
+            "description": "Читатель A держит книгу — бронировать её ему незачем.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{readerAToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{resIsbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));",
+                  "pm.test('detail: «уже у вас на руках»', () => pm.expect(pm.response.json().detail).to.include('уже у вас на руках'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.6 Библиотекарь видит очередь книги",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reservations?isbn={{resIsbn}}",
+            "description": "GET /api/reservations?isbn= — очередь по времени создания.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{libToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const q = pm.response.json();",
+                  "pm.test('в очереди читатель B первым', () => { pm.expect(q[0].cardNumber).to.eql(pm.collectionVariables.get('readerBCard')); pm.expect(q[0].position).to.eql(1); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.7 Читатель не видит очереди → 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reservations?isbn={{resIsbn}}",
+            "description": "Очереди — только LIBRARIAN и ADMIN.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{readerBToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));",
+                  "pm.test('ProblemDetail', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('problem+json'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.8 Возврат → закрепление за B",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans/{{loanA}}/return",
+            "description": "Экземпляр не становится свободным: он закреплён (HELD) за первым в очереди. После коммита B получает уведомление в WebSocket."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.9 Бронь B: HELD до даты",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/me/reservations",
+            "description": "heldUntil = день возврата + 2 (всего 3 дня).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{readerBToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const r = pm.response.json().find(x => x.isbn === pm.collectionVariables.get('resIsbn'));",
+                  "pm.test('бронь в статусе HELD', () => pm.expect(r && r.status).to.eql('HELD'));",
+                  "pm.test('heldUntil задан', () => pm.expect(r.heldUntil).to.be.a('string'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.10 Выдача закреплённой книги другому (A) → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/loans",
+            "description": "Свободные экземпляры закреплены за очередью броней.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cardNumber\": \"{{readerACard}}\",\n  \"isbn\": \"{{resIsbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));",
+                  "pm.test('ProblemDetail', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('problem+json'));",
+                  "pm.test('detail: «закреплены»', () => pm.expect(pm.response.json().detail).to.include('закреплены'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.11 Выдача тому, за кем закреплена (B) → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/loans",
+            "description": "Читатель из очереди получает книгу.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cardNumber\": \"{{readerBCard}}\",\n  \"isbn\": \"{{resIsbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('loanB', pm.response.json().id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.12 Бронь B выполнена (FULFILLED)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/me/reservations",
+            "description": "После выдачи бронь закрывается.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{readerBToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const r = pm.response.json().find(x => x.isbn === pm.collectionVariables.get('resIsbn'));",
+                  "pm.test('бронь в статусе FULFILLED', () => pm.expect(r && r.status).to.eql('FULFILLED'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.13 Вторая книга (для отмены брони)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "description": "Уникальный ISBN на прогон.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{res2Isbn}}\",\n  \"title\": \"Отмена ЛР10 {{runId}}\",\n  \"authors\": [\n    \"Автор ЛР10\"\n  ],\n  \"year\": 2024,\n  \"copies\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('res2Isbn', '9788' + pm.collectionVariables.get('runId') + String(Math.floor(Math.random()*10000)).padStart(4,'0'));"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.14 Её единственный экземпляр — читателю A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/loans",
+            "description": "Чтобы B мог забронировать.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cardNumber\": \"{{readerACard}}\",\n  \"isbn\": \"{{res2Isbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.15 B бронирует вторую книгу",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/me/reservations",
+            "description": "Новая бронь WAITING.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{readerBToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{res2Isbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('resB2', pm.response.json().id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.16 Чужую бронь отменить нельзя → 404",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/me/reservations/{{resB2}}",
+            "description": "Читатель A не видит брони B: 404 (чужие id не раскрываются).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{readerAToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));",
+                  "pm.test('ProblemDetail', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('problem+json'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.17 B отменяет свою бронь",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/me/reservations/{{resB2}}",
+            "description": "Статус CANCELLED.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{readerBToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('CANCELLED', () => pm.expect(pm.response.json().status).to.eql('CANCELLED'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.18 Повторная отмена → 409",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/me/reservations/{{resB2}}",
+            "description": "Бронь уже не активна.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{readerBToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));",
+                  "pm.test('detail: «уже не активна»', () => pm.expect(pm.response.json().detail).to.include('уже не активна'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.19 Книга для лимита №1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "description": "Уникальный ISBN на прогон.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{lim1Isbn}}\",\n  \"title\": \"Лимит 1 ЛР10 {{runId}}\",\n  \"authors\": [\n    \"Автор ЛР10\"\n  ],\n  \"year\": 2024,\n  \"copies\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('lim1Isbn', '9781' + pm.collectionVariables.get('runId') + String(Math.floor(Math.random()*10000)).padStart(4,'0'));"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.20 Её экземпляр — читателю A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/loans",
+            "description": "Свободных нет — можно бронировать.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cardNumber\": \"{{readerACard}}\",\n  \"isbn\": \"{{lim1Isbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.21 Книга для лимита №2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "description": "Уникальный ISBN на прогон.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{lim2Isbn}}\",\n  \"title\": \"Лимит 2 ЛР10 {{runId}}\",\n  \"authors\": [\n    \"Автор ЛР10\"\n  ],\n  \"year\": 2024,\n  \"copies\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('lim2Isbn', '9782' + pm.collectionVariables.get('runId') + String(Math.floor(Math.random()*10000)).padStart(4,'0'));"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.22 Её экземпляр — читателю A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/loans",
+            "description": "Свободных нет — можно бронировать.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cardNumber\": \"{{readerACard}}\",\n  \"isbn\": \"{{lim2Isbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.23 Книга для лимита №3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "description": "Уникальный ISBN на прогон.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{lim3Isbn}}\",\n  \"title\": \"Лимит 3 ЛР10 {{runId}}\",\n  \"authors\": [\n    \"Автор ЛР10\"\n  ],\n  \"year\": 2024,\n  \"copies\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('lim3Isbn', '9783' + pm.collectionVariables.get('runId') + String(Math.floor(Math.random()*10000)).padStart(4,'0'));"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.24 Её экземпляр — читателю A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/loans",
+            "description": "Свободных нет — можно бронировать.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cardNumber\": \"{{readerACard}}\",\n  \"isbn\": \"{{lim3Isbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.25 Книга для лимита №4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books",
+            "description": "Уникальный ISBN на прогон.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{lim4Isbn}}\",\n  \"title\": \"Лимит 4 ЛР10 {{runId}}\",\n  \"authors\": [\n    \"Автор ЛР10\"\n  ],\n  \"year\": 2024,\n  \"copies\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('lim4Isbn', '9784' + pm.collectionVariables.get('runId') + String(Math.floor(Math.random()*10000)).padStart(4,'0'));"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.26 Её экземпляр — читателю A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/loans",
+            "description": "Свободных нет — можно бронировать.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cardNumber\": \"{{readerACard}}\",\n  \"isbn\": \"{{lim4Isbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.27 B бронирует книгу №1 → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/me/reservations",
+            "description": "Активных броней у B: 1.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{readerBToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{lim1Isbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.28 B бронирует книгу №2 → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/me/reservations",
+            "description": "Активных броней у B: 2.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{readerBToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{lim2Isbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.29 B бронирует книгу №3 → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/me/reservations",
+            "description": "Активных броней у B: 3.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{readerBToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{lim3Isbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.30 Четвёртая активная бронь → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/me/reservations",
+            "description": "Не более трёх активных броней всего.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{readerBToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"{{lim4Isbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));",
+                  "pm.test('detail: «больше 3»', () => pm.expect(pm.response.json().detail).to.include('больше 3'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Задание 2. Штрафы за просрочку",
+      "description": "Перед запуском папки создай просроченную выдачу (из каталога library/, стек docker compose ЛР 10):\n\ndocker compose exec -T db psql -U library -d library -c \"INSERT INTO loans (book_isbn, card_number, issued_on, due_on) SELECT '9789990010101', card_number, CURRENT_DATE - 25, CURRENT_DATE - 11 FROM users WHERE username = 'lab10_fines'\"\n\nЕсли стек запущен с другим именем проекта, укажи его: docker compose -p library-lab10-demo exec … При возврате с просрочкой FineService начисляет штраф = дни × ставка категории (ReaderCategory: STUDENT 5.00, TEACHER 3.00, GUEST 10.00 сом), numeric(10,2) / BigDecimal. Шестое правило выдачи: неоплаченный штраф → 409. Оплату отмечает библиотекарь. Отчёт /api/reports/fines?year= — SQL с GROUP BY по месяцам. Тесты: FineServiceTest, FineIntegrationTest.",
+      "item": [
+        {
+          "name": "2.1 Просроченная выдача читателя (после команды psql)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/me/loans",
+            "description": "Ищем активную просроченную выдачу lab10_fines. Если её нет — сначала выполни команду из описания папки.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{finesToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const l = pm.response.json().find(x => !x.returnedOn && x.overdue);",
+                  "pm.test('есть просроченная выдача (иначе выполни команду psql из описания папки)', () => pm.expect(l).to.be.an('object'));",
+                  "if (l) pm.collectionVariables.set('lateLoan', l.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.2 Возврат с просрочкой",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/loans/{{lateLoan}}/return",
+            "description": "В той же транзакции начисляется штраф."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.3 Читатель видит штраф",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/me/fines",
+            "description": "Сумма = daysOverdue × 5.00 (STUDENT), не оплачен.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{finesToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const f = pm.response.json().find(x => x.loanId == pm.collectionVariables.get('lateLoan'));",
+                  "pm.test('штраф за эту выдачу', () => pm.expect(f).to.be.an('object'));",
+                  "pm.test('не оплачен', () => pm.expect(f.paid).to.eql(false));",
+                  "pm.test(`сумма ${f.amount} = ${f.daysOverdue} дн. × 5.00`, () => pm.expect(Number(f.amount)).to.eql(f.daysOverdue * 5));",
+                  "pm.collectionVariables.set('fineId', f.id); pm.collectionVariables.set('fineAmount', f.amount);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.4 Шестое правило: выдача при неоплаченном штрафе → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/loans",
+            "description": "Книгу не выдают, пока штраф не оплачен.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cardNumber\": \"{{finesCard}}\",\n  \"isbn\": \"{{res2Isbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));",
+                  "pm.test('ProblemDetail', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('problem+json'));",
+                  "pm.test('detail: «штраф»', () => pm.expect(pm.response.json().detail).to.include('штраф'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.5 Библиотекарь видит неоплаченные штрафы читателя",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/fines?cardNumber={{finesCard}}&unpaid=true",
+            "description": "Фильтры cardNumber и unpaid.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{libToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('есть наш штраф', () => pm.expect(pm.response.json().map(f => f.id)).to.include(Number(pm.collectionVariables.get('fineId'))));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.6 Читатель сам «оплатить» не может → 403",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/fines/{{fineId}}/pay",
+            "description": "Оплату отмечает только библиотекарь.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{finesToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));",
+                  "pm.test('ProblemDetail', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('problem+json'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.7 Библиотекарь отмечает оплату",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/fines/{{fineId}}/pay",
+            "description": "paid=true, paidOn — сегодня.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{libToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('оплачен', () => { const f = pm.response.json(); pm.expect(f.paid).to.eql(true); pm.expect(f.paidOn).to.be.a('string'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.8 Повторная оплата → 409",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/fines/{{fineId}}/pay",
+            "description": "Штраф уже оплачен.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{libToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));",
+                  "pm.test('ProblemDetail', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('problem+json'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.9 Несуществующий штраф → 404",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/fines/999999999/pay",
+            "description": "ProblemDetail 404.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{libToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));",
+                  "pm.test('ProblemDetail', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('problem+json'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.10 После оплаты штраф выдаче не мешает",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/loans",
+            "description": "Книга res2 занята — отказ 409 теперь из-за экземпляров, а не из-за штрафа (сравни с 2.4).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cardNumber\": \"{{finesCard}}\",\n  \"isbn\": \"{{res2Isbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));",
+                  "pm.test('отказ не из-за штрафа', () => pm.expect(pm.response.json().detail).to.not.include('штраф'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.11 Отчёт по штрафам за год",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports/fines?year={{year}}",
+            "description": "12 месяцев: начислено и оплачено, итоги за год (SQL UNION ALL + GROUP BY по месяцам).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{libToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.variables.set('year', new Date().getFullYear());"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const r = pm.response.json();",
+                  "pm.test('12 месяцев', () => pm.expect(r.months).to.have.length(12));",
+                  "pm.test('итоги ≥ нашего штрафа', () => { pm.expect(Number(r.totalAccrued)).to.be.at.least(Number(pm.collectionVariables.get('fineAmount'))); pm.expect(Number(r.totalPaid)).to.be.at.least(Number(pm.collectionVariables.get('fineAmount'))); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.12 Год вне диапазона → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports/fines?year=1999",
+            "description": "Допустимы 2000–2100.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{libToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+                  "pm.test('ProblemDetail', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('problem+json'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Задание 3. Журнал действий",
+      "description": "AuditService пишет в audit_log (V10) с Propagation.MANDATORY — только внутри транзакции действия: откат действия откатывает и запись. Действия: BOOK_CREATED, BOOK_UPDATED, BOOK_DELETED, LOAN_ISSUED, LOAN_RETURNED, FINE_PAID, USER_CREATED. GET /api/admin/audit: фильтры username, action, from, to (даты включительно), page, size ≤ 100. Страница /admin/audit для ADMIN. Тест: AuditIntegrationTest.",
+      "item": [
+        {
+          "name": "3.1 BOOK_CREATED нашей книги",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/audit?action=BOOK_CREATED&size=50",
+            "description": "Создание книги в 1.0 записано в журнал."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const want = String(pm.collectionVariables.get('resIsbn'));",
+                  "pm.test('есть запись BOOK_CREATED про ' + want, () => pm.expect(pm.response.json().content.some(a => a.action === 'BOOK_CREATED' && a.entityId === want)).to.be.true);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.2 LOAN_ISSUED и LOAN_RETURNED по пользователю",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/audit?username={{adminUsername}}&size=100",
+            "description": "Фильтр по пользователю: выдача и возврат из задания 1 (их делал админ)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const want = String(pm.collectionVariables.get('loanA'));",
+                  "pm.test('есть запись LOAN_ISSUED про ' + want, () => pm.expect(pm.response.json().content.some(a => a.action === 'LOAN_ISSUED' && a.entityId === want)).to.be.true);",
+                  "pm.test('есть LOAN_RETURNED', () => pm.expect(pm.response.json().content.some(a => a.action === 'LOAN_RETURNED' && a.entityId === want)).to.be.true);",
+                  "pm.test('все записи этого пользователя', () => pm.expect(pm.response.json().content.every(a => a.username === pm.environment.get('adminUsername'))).to.be.true);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.3 FINE_PAID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/audit?action=FINE_PAID&size=50",
+            "description": "Оплата штрафа из 2.7, автор — библиотекарь."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const want = String(pm.collectionVariables.get('fineId'));",
+                  "pm.test('есть запись FINE_PAID про ' + want, () => pm.expect(pm.response.json().content.some(a => a.action === 'FINE_PAID' && a.entityId === want)).to.be.true);",
+                  "pm.test('отметил библиотекарь', () => pm.expect(pm.response.json().content.find(a => a.entityId === want).username).to.eql('lib10_' + pm.collectionVariables.get('runId')));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.4 USER_CREATED при регистрации",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/audit?action=USER_CREATED&size=50",
+            "description": "Регистрация читателя B."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const want = String('lab10_b_' + pm.collectionVariables.get('runId'));",
+                  "pm.test('есть запись USER_CREATED про ' + want, () => pm.expect(pm.response.json().content.some(a => a.action === 'USER_CREATED' && a.entityId === want)).to.be.true);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.5 Период и пагинация",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/audit?from={{today}}&to={{today}}&page=0&size=2",
+            "description": "Только сегодняшние записи, по 2 на странице, новые сверху."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.variables.set('today', new Date().toLocaleDateString('sv'));"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const p = pm.response.json();",
+                  "pm.test('2 записи на странице', () => pm.expect(p.content).to.have.length(2));",
+                  "pm.test('всего больше страницы', () => pm.expect(p.totalElements).to.be.above(2));",
+                  "pm.test('новые сверху', () => pm.expect(p.content[0].createdAt >= p.content[1].createdAt).to.be.true);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.6 Счётчик LOAN_ISSUED до отказа",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/audit?action=LOAN_ISSUED&size=1",
+            "description": "Запоминаем totalElements."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.collectionVariables.set('auditBefore', pm.response.json().totalElements);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.7 Отклонённая выдача (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/loans",
+            "description": "Транзакция откатывается — записи LOAN_ISSUED быть не должно.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cardNumber\": \"{{readerACard}}\",\n  \"isbn\": \"{{resIsbn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.8 Отменённое действие не попало в журнал",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/audit?action=LOAN_ISSUED&size=1",
+            "description": "totalElements не изменился."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('записей столько же', () => pm.expect(pm.response.json().totalElements).to.eql(Number(pm.collectionVariables.get('auditBefore'))));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.9 Неизвестное действие → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/audit?action=HACKED",
+            "description": "Ошибка преобразования параметра — ProblemDetail 400."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+                  "pm.test('ProblemDetail', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('problem+json'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.10 size > 100 → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/audit?size=500",
+            "description": "Ограничение размера страницы."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+                  "pm.test('ProblemDetail', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('problem+json'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.11 Библиотекарю журнал закрыт → 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/audit",
+            "description": "/api/admin/** — только ADMIN.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{libToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));",
+                  "pm.test('ProblemDetail', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('problem+json'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.12a Страница входа (админ)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": "{{baseUrl}}/login",
+            "description": "CSRF-токен из скрытого поля сохраняет скрипт коллекции."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('есть «name=\"_csrf\"»', () => pm.expect(pm.response.text()).to.include(\"name=\\\"_csrf\\\"\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.12b Вход формой: админ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": "{{baseUrl}}/login",
+            "description": "formLogin: 302 не на /login?error.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{adminUsername}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{adminPassword}}"
+                },
+                {
+                  "key": "_csrf",
+                  "value": "{{csrf}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 302', () => pm.expect(pm.response.code).to.be.oneOf([302]));",
+                  "pm.test('вход успешен', () => pm.expect(pm.response.headers.get('Location')).to.not.include('error'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "3.13 Страница журнала с фильтром",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/audit?action=BOOK_CREATED",
+            "description": "Веб-страница администратора: форма фильтров (пользователь, действие, период) и таблица."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('есть «name=\"username\"»', () => pm.expect(pm.response.text()).to.include(\"name=\\\"username\\\"\"));",
+                  "pm.test('есть «name=\"action\"»', () => pm.expect(pm.response.text()).to.include(\"name=\\\"action\\\"\"));",
+                  "pm.test('есть «name=\"from\"»', () => pm.expect(pm.response.text()).to.include(\"name=\\\"from\\\"\"));",
+                  "pm.test('есть «name=\"to\"»', () => pm.expect(pm.response.text()).to.include(\"name=\\\"to\\\"\"));",
+                  "pm.test('есть «BOOK_CREATED»', () => pm.expect(pm.response.text()).to.include(\"BOOK_CREATED\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Задание 4. Качество кода",
+      "description": "./mvnw verify — 381 тест, JaCoCo: строки 90,9 % при пороге 70 % (target/site/jacoco/index.html); компиляция с -Xlint:all без предупреждений; пакеты entity, repository, service, web, config; контроллеры ходят только в сервисы. Здесь — ошибки новых эндпоинтов в формате ProblemDetail с requestId.",
+      "item": [
+        {
+          "name": "4.1 Некорректный ISBN брони → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/me/reservations",
+            "description": "Валидация тела запроса.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{readerBToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+                  "pm.test('ProblemDetail', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('problem+json'));",
+                  "pm.test('requestId в ProblemDetail', () => pm.expect(pm.response.json()).to.have.property('requestId'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.2 Отчёт штрафов без year → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports/fines",
+            "description": "Обязательный параметр.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{libToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+                  "pm.test('ProblemDetail', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('problem+json'));",
+                  "pm.test('requestId в ProblemDetail', () => pm.expect(pm.response.json()).to.have.property('requestId'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.3 id брони не число → 400",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/me/reservations/abc",
+            "description": "Ошибка типа параметра пути.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{readerBToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+                  "pm.test('ProblemDetail', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('problem+json'));",
+                  "pm.test('requestId в ProblemDetail', () => pm.expect(pm.response.json()).to.have.property('requestId'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.4 Без токена → 401 ProblemDetail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/me/fines",
+            "description": "Отказ Spring Security тоже в формате ProblemDetail.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 401', () => pm.expect(pm.response.code).to.be.oneOf([401]));",
+                  "pm.test('ProblemDetail', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('problem+json'));",
+                  "pm.test('requestId в ProblemDetail', () => pm.expect(pm.response.json()).to.have.property('requestId'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Задание 5. Документация",
+      "description": "library/README.md: назначение и функции, технологии и версии, схема слоёв и БД (mermaid), запуск docker compose up и все переменные, демо-учётки (профиль demo: SPRING_PROFILES_ACTIVE=prod,demo) и примеры запросов, роли и права. Полные примеры — docs/lab10/API_EXAMPLES.md. Здесь проверяются утверждения README про доступ и профиль.",
+      "item": [
+        {
+          "name": "5.1 Каталог открыт без токена (README: роли)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/books?size=1",
+            "description": "GET /api/books — всем.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('страница книг', () => pm.expect(pm.response.json()).to.include.keys('content', 'totalElements'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.2 Swagger в prod выключен (README: адреса)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v3/api-docs",
+            "description": "В контейнере профиль prod: описание API отключено → 404.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Задание 6. Демонстрация",
+      "description": "Полный сценарий — docs/lab10/demo.sh и раздел «Сценарий проверки лабы» README: docker compose up --build на пустой БД → регистрация, вход → книга с обложкой и Open Library → выдача, бронь, возврат, закрепление с уведомлением → просрочка, штраф, отказ, оплата → отчёты, журнал, метрики, health. Папки 1–3 этой коллекции проходят этот сценарий через API; здесь — веб-страницы читателя, отчёты и метрики. Actuator в prod на порту 9091 внутри сети, поэтому состояние и метрики смотрим через Prometheus.",
+      "item": [
+        {
+          "name": "6.1a Страница входа (читатель B)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": "{{baseUrl}}/login",
+            "description": "CSRF-токен из скрытого поля сохраняет скрипт коллекции."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('есть «name=\"_csrf\"»', () => pm.expect(pm.response.text()).to.include(\"name=\\\"_csrf\\\"\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.1b Вход формой: читатель B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": "{{baseUrl}}/login",
+            "description": "formLogin: 302 не на /login?error.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "lab10_b_{{runId}}"
+                },
+                {
+                  "key": "password",
+                  "value": "Lab10pass123"
+                },
+                {
+                  "key": "_csrf",
+                  "value": "{{csrf}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 302', () => pm.expect(pm.response.code).to.be.oneOf([302]));",
+                  "pm.test('вход успешен', () => pm.expect(pm.response.headers.get('Location')).to.not.include('error'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "6.2 Карточка недоступной книги: кнопка «Забронировать»",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": "{{baseUrl}}/books/{{lim4Isbn}}",
+            "description": "Свободных экземпляров нет, брони у B на неё нет (упёрся в лимит) — кнопка видна."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('есть «Забронировать»', () => pm.expect(pm.response.text()).to.include(\"Забронировать\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.3 «Мои книги»: выдачи и брони",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": "{{baseUrl}}/me/loans",
+            "description": "Книга из очереди выдана B, брони WAITING на книги лимита."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('есть «<h1>Мои книги</h1>»', () => pm.expect(pm.response.text()).to.include(\"<h1>Мои книги</h1>\"));",
+                  "pm.test('есть «Бронь ЛР10»', () => pm.expect(pm.response.text()).to.include(\"Бронь ЛР10\"));",
+                  "pm.test('есть «Лимит 1 ЛР10»', () => pm.expect(pm.response.text()).to.include(\"Лимит 1 ЛР10\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.4a Страница входа (читатель со штрафом)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": "{{baseUrl}}/login",
+            "description": "CSRF-токен из скрытого поля сохраняет скрипт коллекции."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('есть «name=\"_csrf\"»', () => pm.expect(pm.response.text()).to.include(\"name=\\\"_csrf\\\"\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.4b Вход формой: читатель со штрафом",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": "{{baseUrl}}/login",
+            "description": "formLogin: 302 не на /login?error.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "lab10_fines"
+                },
+                {
+                  "key": "password",
+                  "value": "Lab10pass123"
+                },
+                {
+                  "key": "_csrf",
+                  "value": "{{csrf}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 302', () => pm.expect(pm.response.code).to.be.oneOf([302]));",
+                  "pm.test('вход успешен', () => pm.expect(pm.response.headers.get('Location')).to.not.include('error'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "6.5 «Мои книги»: оплаченный штраф",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": "{{baseUrl}}/me/loans",
+            "description": "Раздел штрафов с суммой и датой оплаты."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('есть «Штрафная книга»', () => pm.expect(pm.response.text()).to.include(\"Штрафная книга\"));",
+                  "pm.test('нет «Штрафов нет.»', () => pm.expect(pm.response.text()).to.not.include(\"Штрафов нет.\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.6 Отчёт: популярные книги",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports/top",
+            "description": "Отчёты через API.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{libToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.7 Prometheus: приложение up",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{promUrl}}/api/v1/query?query=up{job=\"library\"}",
+            "description": "Prometheus опрашивает app:9091 — значит, приложение здорово.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('up = 1', () => pm.expect(pm.response.json().data.result[0].value[1]).to.eql('1'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.8 Prometheus: выдачи по категориям",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{promUrl}}/api/v1/query?query=sum by (category) (library_loans_issued_total)",
+            "description": "Метрика ЛР 9 (обновляется раз в 15 с).",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('есть категории', () => pm.expect(pm.response.json().data.result.length).to.be.above(0));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.9 Grafana жива",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{grafanaUrl}}/api/health",
+            "description": "Панель — в браузере на {{grafanaUrl}}.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('статус 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('database ok', () => pm.expect(pm.response.json().database).to.eql('ok'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
